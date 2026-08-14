@@ -1,0 +1,198 @@
+version: 2
+
+models:
+  - name: stg_master_affiliates
+    description: "HFHI affiliate reference list sourced from bronze.hfhi_affiliate_data. One row per affiliate EIN."
+    config:
+      tags:
+        - reference
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: internal
+        source_system: 'HFHI affiliate list (EIN_for_Affiliates.csv)'
+    columns:
+      - name: affiliate_ein
+        data_tests: [not_null, unique]
+      - name: hfhi_partner_id
+        data_tests: [not_null]
+      - name: affiliate_name
+        data_tests: [not_null]
+
+  - name: stg_form990_filing
+    description: "Form 990 header + financial summary. One row per filing."
+    config:
+      tags:
+        - form990
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+      - name: form_type
+        data_tests:
+          - accepted_values:
+              values: ['990']
+
+  - name: stg_form990_revenue
+    description: "Form 990 Part VIII revenue detail. One row per filing."
+    config:
+      tags:
+        - form990
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+
+  - name: stg_form990_expense
+    description: "Form 990 Part IX functional expense summary. One row per filing."
+    config:
+      tags:
+        - form990
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+
+  - name: stg_form990_balance_sheet
+    description: "Form 990 Part X balance sheet (EOY column). One row per filing."
+    config:
+      tags:
+        - form990
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+
+  - name: stg_form990_officer
+    description: "Form 990 Part VII Section A officers/directors. One row per person per filing."
+    config:
+      tags:
+        - form990
+        - pii
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: internal
+        pii: true
+        pii_columns:
+          - person_nm
+          - title_txt
+          - reportable_comp_from_org_amt
+          - reportable_comp_from_rltd_org_amt
+          - other_compensation_amt
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+      - name: person_nm
+        config:
+          meta:
+            pii: true
+            classification: personal_name
+      - name: title_txt
+        config:
+          meta:
+            pii: true
+            classification: job_title
+      - name: reportable_comp_from_org_amt
+        config:
+          meta:
+            pii: true
+            classification: compensation
+      - name: reportable_comp_from_rltd_org_amt
+        config:
+          meta:
+            pii: true
+            classification: compensation
+      - name: other_compensation_amt
+        config:
+          meta:
+            pii: true
+            classification: compensation
+
+  - name: stg_form990_schedule_a
+    description: "Schedule A public charity status + public support tests. One row per filing."
+    config:
+      tags:
+        - form990
+        - schedule
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+
+  - name: stg_form990_schedule_r
+    description: "Schedule R related organizations (Parts I-V unioned). One row per related entity per filing."
+    config:
+      tags:
+        - form990
+        - schedule
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+      - name: schedule_r_part
+        data_tests: [not_null]
+
+  - name: stg_form990ez_filing
+    description: "Form 990-EZ header + Part I revenue/expenses + Part II compact balance sheet. One row per filing."
+    config:
+      tags:
+        - form990ez
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+      - name: form_type
+        data_tests:
+          - accepted_values:
+              values: ['990EZ']

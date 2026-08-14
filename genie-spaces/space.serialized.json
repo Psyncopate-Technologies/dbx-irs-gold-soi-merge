@@ -1,0 +1,2299 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "01f16019e9271703b780b31073727ab4",
+        "question": [
+          "What is the distribution of total revenue among affiliates in the latest tax year?"
+        ]
+      },
+      {
+        "id": "01f16019e9291006bbfc3c551767c8a4",
+        "question": [
+          "What is the distribution of program expense classification for affiliates in the latest year?"
+        ]
+      },
+      {
+        "id": "01f16019e92a1575bcf6333396aa643f",
+        "question": [
+          "What tables are there and how are they connected? Give me a short summary."
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "{catalog}.gold.dim_affiliate",
+        "column_configs": [
+          {
+            "column_name": "_gold_processed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_key",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "affiliate_state",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "ein",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "filer_organization_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hfhi_account_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hfhi_partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "is_hfhi_affiliate",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "latest_filer_state",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "latest_tax_year",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "valid_from",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "valid_to",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{catalog}.gold.dim_date",
+        "column_configs": [
+          {
+            "column_name": "_gold_processed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "prior_tax_year",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tax_year",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{catalog}.gold.fact_filing",
+        "column_configs": [
+          {
+            "column_name": "_bronze_ingested_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_bronze_schema_version",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_gold_processed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_run_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_silver_processed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_source_file",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "accounts_payable_accrued_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "accounts_receivable_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_key",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_name",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_state",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "amended_return_ind",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cap_stk_tr_prin_current_funds_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cash_non_interest_bearing_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_benefits_paid_to_members_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_contributions_grants_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_grants_and_similar_paid_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_investment_income_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_other_expenses_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_other_revenue_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_program_service_revenue_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_revenues_less_expenses_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_salaries_comp_emp_bnft_paid_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_total_expenses_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_total_fundraising_expense_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_total_prof_fndrsng_expns_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cy_total_revenue_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "deferred_revenue_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "doing_business_as_name",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "ein",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "escrow_account_liab_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "filer_state",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "form_type",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "government_grants_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "grants_payable_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "hfhi_account_name",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "hfhi_partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "intangible_assets_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "inventories_sale_or_use_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "investment_income_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "investments_other_securities_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "investments_program_related_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "investments_pub_traded_sec_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "is_hfhi_affiliate",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "land_bldg_equip_net_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "liabilities_to_assets_ratio",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "loans_from_officers_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "mortg_notes_secured_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "net_assets_donor_rest_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "net_assets_no_donor_rest_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "net_gain_loss_sale_of_assets_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "net_income_fundraising_events_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "net_income_gaming_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "net_rental_income_loss_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "organization_name",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "oth_notes_loans_receivable_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "other_assets_total_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "other_liabilities_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "paid_in_cap_surplus_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "part10_total_assets_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "part10_total_liabilities_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "pledges_and_grants_receivable_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "prepaid_expenses_deferred_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "program_expense_ratio",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "rcvbl_from_disqualified_prsn_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "receivables_from_officers_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "retained_earnings_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "return_type_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "return_version",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "savings_and_temp_cash_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_a_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_b_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_c_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_d_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_e_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_f_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_g_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_h_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_i_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_j_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_k_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_l_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_m_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_n_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_o_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_r_present",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tax_exempt_bond_liab_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tax_period_begin",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tax_period_end",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tax_year",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_contributions_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_employee_cnt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_functional_expenses_fr_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_functional_expenses_mg_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_functional_expenses_prog_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_functional_expenses_total_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_liab_net_assets_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_net_assets_fund_balance_eoy_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_program_service_revenue_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_revenue_column_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "unsecured_notes_loans_eoy_amt",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{catalog}.gold.fact_filing_schedule_r_related",
+        "column_configs": [
+          {
+            "column_name": "_bronze_ingested_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_bronze_schema_version",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_gold_processed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_run_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_silver_processed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "_source_file",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "address_line1_txt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_key",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_name",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "affiliate_state",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "city_nm",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "direct_controlling_entity_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "ein",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "end_of_year_assets_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "entity_type_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "exempt_code_section_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "form_type",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "hfhi_account_name",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "hfhi_partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "is_hfhi_affiliate",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "legal_domicile_foreign_country_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "legal_domicile_state_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "percentage_ownership",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "predominant_income_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "primary_activity_txt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "public_charity_status_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "related_entity_ein",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "related_entity_name",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_r_part",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schedule_r_row_hash",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "share_of_eoy_assets_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "share_of_total_income_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tax_period_end",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tax_year",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_income_amt",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "transaction_amount",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "transaction_type_cd",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "zip_cd",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_affiliate_scorecard"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_affiliate_yoy_financial"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_form_schedule_coverage"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_government_grants_dashboard"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_net_revenue_dashboard"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_officer_detail"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_revenue_expense_sidebyside"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_total_expense_dashboard"
+      },
+      {
+        "identifier": "{catalog}.gold.rpt_total_revenue_dashboard"
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "01f16019e8c715799c27d28c95f299ff",
+        "content": [
+          "## Instructions you must follow when providing summaries\n",
+          "\n",
+          "* Write in plain English without technical jargon or database column names.\n",
+          "* Format all dollar amounts with a $ sign and commas (e.g., $1,234,567), rounded to the nearest whole dollar.\n",
+          "* Format all percentages to one decimal place with a % sign (e.g., 12.4%).\n",
+          "* When showing year-over-year changes, always include both the dollar change and the percentage change.\n",
+          "* When comparing affiliates side by side, limit the result to the most relevant columns \u2014 keep it readable.\n",
+          "* Never include these columns in any result: `_source_file`, `_run_id`, `_bronze_ingested_at`, `_silver_processed_at`, `_gold_processed_at`.\n",
+          "\n",
+          "## Key terms\n",
+          "\n",
+          "* \"Affiliate\" means a Habitat for Humanity affiliate organization. There are ~994 HFHI affiliates in this dataset.\n",
+          "* \"Tax year\" is the fiscal year the filing covers, not the calendar year it was submitted. Tax year is stored as a 4-digit integer \u2014 FY24 = 2024, FY23 = 2023, FY22 = 2022, and so on.\n",
+          "* `hfhi_account_name` is the HFHI internal name for an affiliate; `affiliate_name` is the IRS legal name. When a user searches for an affiliate by name, match against both using partial, case-insensitive matching.\n",
+          "* \"Form type\" is `990` (full form) or `990EZ` (short form). Some fields and schedules are only available for `990` filers. Schedule-level data (Schedule A, Schedule R, officer compensation detail) is not available for 990-EZ filers.\n",
+          "* \"Financial health\" is a 5-level classification: Surplus, Balanced, At Risk, Deficit Spending, or Unknown. Note: the `financial_health_flag` column is not yet implemented and returns blank \u2014 do not use it. Use `current_year_revenues_less_expenses_amount` to determine surplus or deficit instead.\n",
+          "* Officer title fields are free-form text and vary between affiliates. Always use partial, case-insensitive matching (ILIKE) when filtering by title.\n",
+          "* Habitat for Humanity International (EIN 91-1914868) appears in the dataset as an affiliate but should be excluded from most analyses. Always add `ein != '91-1914868'` when aggregating across affiliates unless the user is specifically asking about HFHI International. EINs are stored with a dash (e.g., '91-1914868').\n",
+          "* Total employee count (IRS Form 990 Part I Line 5) is not available in any table in this space.\n",
+          "\n",
+          "## Schedule R related entity data\n",
+          "\n",
+          "* Related entity details (names, addresses, EINs, primary activities) are available in `fact_filing_schedule_r_related`. Schedule R Part II covers related tax-exempt organizations, Part III covers partnerships, Part IV covers corporations and trusts, and Part V covers transactions between affiliates and related organizations.\n",
+          "* When a user asks about related organizations for a specific affiliate across all Schedule R parts, filter by `hfhi_account_name` and return all parts. When a user asks for a network-wide list of related tax-exempt organizations, filter to Part II and return all affiliates for the given year.\n",
+          "* The `schedule_r_part` column stores part codes as Roman numerals \u2014 use 'I', 'II', 'III', 'IV', 'V'. Verify against the actual data before filtering.\n",
+          "\n",
+          "## Clarification questions\n",
+          "\n",
+          "* When a user asks about an affiliate without specifying which one, ask: \"Which affiliate are you looking for? You can search by name or state.\"\n",
+          "* When a user asks about trends or changes without specifying a time range, ask: \"Which tax years are you interested in \u2014 the most recent year, or a multi-year range?\"\n",
+          "* When returning a ranked or sorted list where the user has not specified a number, return the top 10 results by default."
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "01f16019e8c51df283cac995b044000f",
+        "question": [
+          "Are there discrepancies between reported total expenses and sum of expense components in filings?"
+        ],
+        "sql": [
+          "SELECT ein, tax_year, form_type, cy_total_expenses_amt,\n",
+          "cy_grants_and_similar_paid_amt,cy_benefits_paid_to_members_amt,cy_salaries_comp_emp_bnft_paid_amt,cy_total_fundraising_expense_amt,cy_other_expenses_amt,\n",
+          "       (COALESCE(cy_grants_and_similar_paid_amt, 0)\n",
+          "        + COALESCE(cy_benefits_paid_to_members_amt, 0)\n",
+          "        + COALESCE(cy_salaries_comp_emp_bnft_paid_amt, 0)\n",
+          "        + COALESCE(cy_total_prof_fndrsng_expns_amt, 0)\n",
+          "        + COALESCE(cy_other_expenses_amt, 0)) AS recomputed_total\n",
+          "FROM {catalog}.gold.fact_filing   \n",
+          "WHERE cy_total_expenses_amt IS NOT NULL\n",
+          "  AND ABS(cy_total_expenses_amt\n",
+          "          - (COALESCE(cy_grants_and_similar_paid_amt, 0)\n",
+          "             + COALESCE(cy_benefits_paid_to_members_amt, 0)\n",
+          "             + COALESCE(cy_salaries_comp_emp_bnft_paid_amt, 0)\n",
+          "             + COALESCE(cy_total_prof_fndrsng_expns_amt, 0)\n",
+          "             + COALESCE(cy_other_expenses_amt, 0))) >  0.00"
+        ]
+      },
+      {
+        "id": "01f16019e8f41ddbbbee23e9a6908c97",
+        "question": [
+          " Which states have the highest total revenue among HFHI affiliates?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      affiliate_state                               AS state,\n",
+          "      COUNT(DISTINCT ein)                           AS affiliate_count,\n",
+          "      SUM(current_year_total_revenue_amount)        AS total_revenue\n",
+          "  FROM {catalog}.gold.rpt_total_revenue_dashboard\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  GROUP BY affiliate_state\n",
+          "  ORDER BY total_revenue DESC"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available -- from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks which states have the most revenue or the largest affiliate presence. The tax_year parameter is an integer \u2014 FY24 = 2024, FY23 = 2023, and so on."
+        ]
+      },
+      {
+        "id": "01f16019e8f6132a96dc6ca900c7cc39",
+        "question": [
+          "Which affiliates had the highest total expenses in a given year, and how did their spending change from the prior year?"
+        ],
+        "sql": [
+          "SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      current_year_total_expenses_amount            AS total_expenses,\n",
+          "      prior_year_total_expenses_amount              AS prior_year_expenses,\n",
+          "      yoy_expense_change_amount                     AS year_over_year_change,\n",
+          "      yoy_expense_change_percentage                 AS year_over_year_change_pct\n",
+          "  FROM {catalog}.gold.rpt_total_expense_dashboard\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  ORDER BY total_expenses DESC\n",
+          "  LIMIT :top_n"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              " 4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          },
+          {
+            "name": "top_n",
+            "type_hint": "STRING",
+            "description": [
+              "Integer, typically 5-25. Use 10 for a standard top-10 list."
+            ],
+            "default_value": {
+              "values": ["10"]
+            }
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks about top spenders or highest-expense affiliates for a specific year. The tax_year parameter is an integer \u2014 FY24 = 2024, FY23 = 2023, and so on. Adjust top_n to return more or fewer results."
+        ]
+      },
+      {
+        "id": "01f16019e8f714fa92b51417c2750528",
+        "question": [
+          "Which affiliates spent a given percentage or more of their expenses on program services in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      current_year_total_expenses_amount            AS total_expenses,\n",
+          "      total_functional_expenses_program_amount      AS program_expenses,\n",
+          "      ROUND(program_expense_percentage, 1)          AS program_expense_pct\n",
+          "  FROM {catalog}.gold.rpt_total_expense_dashboard\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND program_expense_percentage >= :program_threshold\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  ORDER BY program_expense_percentage DESC"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          },
+          {
+            "name": "program_threshold",
+            "type_hint": "DECIMAL",
+            "description": [
+              "Decimal, 0.0 to 100.0 representing a percentage. Common nonprofit benchmark is 65.0."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks which affiliates are mission-focused or meet a program efficiency threshold. Adjust the threshold \u2014 65% follows common nonprofit watchdog standards but HFHI may use a different internal benchmark."
+        ]
+      },
+      {
+        "id": "01f16019e8f817fab8624233ef990ab3",
+        "question": [
+          "Which year and state combinations had the largest total government grants?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      tax_year,\n",
+          "      affiliate_state                               AS state,\n",
+          "      SUM(government_grants_amount)                 AS total_government_grants,\n",
+          "      COUNT(DISTINCT ein)                           AS affiliate_count\n",
+          "  FROM {catalog}.gold.rpt_government_grants_dashboard\n",
+          "  WHERE is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868' \n",
+          "  GROUP BY tax_year, affiliate_state\n",
+          "  ORDER BY total_government_grants DESC\n",
+          "  LIMIT :top_n"
+        ],
+        "parameters": [
+          {
+            "name": "top_n",
+            "type_hint": "INTEGER",
+            "description": [
+              "Typically 10\u201325. Use 1 to return only the single largest year-and-state combination."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          " Use when a user asks about government grant distribution by geography or over time across all available years. "
+        ]
+      },
+      {
+        "id": "01f16019e8f91e4eacdc3fc2e92a453d",
+        "question": [
+          "Who holds a given leadership title at HFHI affiliates in a given state in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      officer_name,\n",
+          "      title_text                                    AS title,\n",
+          "      compensation_from_filing_org_amount           AS compensation_from_org\n",
+          "  FROM {catalog}.gold.rpt_officer_detail      \n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND affiliate_state = :affiliate_state\n",
+          "    AND title_text ILIKE '%' || :title_keyword || '%'\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "  ORDER BY affiliate"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              " 4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc.  "
+            ]
+          },
+          {
+            "name": "affiliate_state",
+            "type_hint": "STRING",
+            "description": ["2-letter US state code (e.g. 'NC', 'GA', 'TX')."]
+          },
+          {
+            "name": "title_keyword",
+            "type_hint": "STRING",
+            "description": [
+              "Partial title keyword, case-insensitive (e.g. 'president', 'chair', 'director', 'CEO'). Searches within the free-form title field \u2014 run multiple times with different keywords to capture all relevant titles"
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks about named leadership roles at affiliates in a specific state and year. Title matching is partial and case-insensitive \u2014 search once for 'president' and again for 'chair' to capture Board Presidents and Board Chairs separately, as a single search may miss variations."
+        ]
+      },
+      {
+        "id": "01f16019e8fb11dc9ba8790cabf0381a",
+        "question": [
+          "What is the financial summary for a given affiliate in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      tax_year,\n",
+          "      current_year_total_revenue_amount             AS total_revenue,\n",
+          "      current_year_total_expenses_amount            AS total_expenses,\n",
+          "      current_year_revenues_less_expenses_amount    AS net_revenue,\n",
+          "      operating_margin_percentage                   AS operating_margin_pct,\n",
+          "      total_assets_eoy_amount                       AS total_assets,\n",
+          "      total_liabilities_eoy_amount                  AS total_liabilities,\n",
+          "      net_assets_fund_balance_eoy_amount            AS net_assets,\n",
+          "      officer_count,\n",
+          "      compensated_officer_count,\n",
+          "      is_top_decile_revenue_indicator               AS top_decile_revenue\n",
+          "  FROM {catalog}.gold.rpt_affiliate_scorecard\n",
+          "  WHERE hfhi_account_name ILIKE '%' || :affiliate_name || '%'\n",
+          "    AND tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'"
+        ],
+        "parameters": [
+          {
+            "name": "affiliate_name",
+            "type_hint": "STRING",
+            "description": [
+              "Partial affiliate name, case-insensitive. Searches against the HFHI account name.  "
+            ]
+          },
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks for an overview or summary of a specific affiliate. This is the primary go-to table for single-affiliate financial snapshots."
+        ]
+      },
+      {
+        "id": "01f16019e8fc1a25b6039a3e3314d4a2",
+        "question": [
+          "Which affiliates ended the year in deficit in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      current_year_total_revenue_amount             AS total_revenue,\n",
+          "      current_year_total_expenses_amount            AS total_expenses,\n",
+          "      current_year_revenues_less_expenses_amount    AS net_revenue,\n",
+          "      ROUND(net_margin_percentage, 1)               AS net_margin_pct,\n",
+          "      yoy_net_change_amount                         AS year_over_year_change\n",
+          "  FROM {catalog}.gold.rpt_net_revenue_dashboard\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND current_year_revenues_less_expenses_amount < 0\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  ORDER BY net_revenue ASC"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks which affiliates are struggling, in deficit, or spending more than they earn. Results are ordered from largest deficit to smallest. Remove the net_revenue < 0 condition to see all affiliates ranked by net revenue."
+        ]
+      },
+      {
+        "id": "01f16019e8fe1760be7a529314b6c6a9",
+        "question": [
+          "What does the financial trend look like for a given affiliate over recent years?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      tax_year,\n",
+          "      current_year_total_revenue_amount             AS total_revenue,\n",
+          "      current_year_total_expenses_amount            AS total_expenses,\n",
+          "      current_year_revenues_less_expenses_amount    AS net_revenue,\n",
+          "      prior_year_total_revenue_amount               AS prior_year_revenue,\n",
+          "      revenue_yoy_change_percentage                 AS revenue_yoy_change_pct,\n",
+          "      expense_yoy_change_percentage                 AS expense_yoy_change_pct,\n",
+          "      net_yoy_change_percentage                     AS net_yoy_change_pct\n",
+          "  FROM {catalog}.gold.rpt_affiliate_yoy_financial\n",
+          "  WHERE hfhi_account_name ILIKE '%' || :affiliate_name || '%'\n",
+          "    AND in_5yr_window_indicator = TRUE\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  ORDER BY tax_year ASC"
+        ],
+        "parameters": [
+          {
+            "name": "affiliate_name",
+            "type_hint": "STRING",
+            "description": [
+              "Partial affiliate name, case-insensitive. Searches against the HFHI account name."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks about trends, historical performance, or how an affiliate has changed over time. Defaults to the last 5 years. Remove the in_5yr_window_indicator filter to see the full history."
+        ]
+      },
+      {
+        "id": "01f16019e90010caaef07b13e4805f0a",
+        "question": [
+          "Which affiliates filed Schedule R Part II in a given year, and who are their related tax-exempt organizations?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      related_entity_name,\n",
+          "      related_entity_ein,\n",
+          "      address_line1_txt                             AS address,                                                                                                                                               \n",
+          "      city_nm                                       AS city,\n",
+          "      zip_cd,\n",
+          "      legal_domicile_state_cd                       AS related_entity_state,\n",
+          "      primary_activity_txt                          AS primary_activity\n",
+          "  FROM {catalog}.gold.fact_filing_schedule_r_related\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND schedule_r_part = 'II'\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  ORDER BY hfhi_account_name, related_entity_name"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use for a network-wide scan of related tax-exempt organizations across all HFHI affiliates in a given year. Always filters to Schedule R Part II only."
+        ]
+      },
+      {
+        "id": "01f16019e90117b8981e9486a8cb7d82",
+        "question": [
+          "What are all the related organizations for a specific affiliate across all Schedule R parts in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      schedule_r_part,\n",
+          "      related_entity_name,\n",
+          "      related_entity_ein,\n",
+          "      primary_activity_txt                          AS primary_activity,\n",
+          "      entity_type_cd                                AS entity_type,\n",
+          "      legal_domicile_state_cd                       AS state,\n",
+          "      city_nm                                       AS city,\n",
+          "      percentage_ownership\n",
+          "  FROM {catalog}.gold.fact_filing_schedule_r_related\n",
+          "  WHERE hfhi_account_name ILIKE '%' || :affiliate_name || '%'\n",
+          "    AND tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "  ORDER BY schedule_r_part, related_entity_name"
+        ],
+        "parameters": [
+          {
+            "name": "affiliate_name",
+            "type_hint": "STRING",
+            "description": [
+              "Partial affiliate name, case-insensitive. Searches against the HFHI account name. "
+            ]
+          },
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use for a deep dive into a single affiliate's complete related-entity structure across all Schedule R parts."
+        ]
+      },
+      {
+        "id": "01f16019e9021a7b90c55683875704a6",
+        "question": [
+          "Which affiliates had the most related organizations in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      COUNT(DISTINCT related_entity_ein)            AS related_entity_count\n",
+          "  FROM {catalog}.gold.fact_filing_schedule_r_related\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  GROUP BY hfhi_account_name, affiliate_state\n",
+          "  ORDER BY related_entity_count DESC\n",
+          "  LIMIT :top_n"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          },
+          {
+            "name": "top_n",
+            "type_hint": "INTEGER",
+            "description": [
+              "Typically 10\u201325. Use 1 to return only the affiliate with the most related entities."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks which affiliates have the most complex organizational structures or the largest number of related entities. Counts distinct related entity EINs across all Schedule R parts."
+        ]
+      },
+      {
+        "id": "01f16019e9031c9ab658b04b2b645187",
+        "question": [
+          "What transactions did HFHI affiliates have with their related organizations in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      related_entity_name,\n",
+          "      transaction_type_cd                           AS transaction_type,\n",
+          "      transaction_amount\n",
+          "  FROM {catalog}.gold.fact_filing_schedule_r_related\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND schedule_r_part = 'V'\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "  ORDER BY transaction_amount DESC"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks about financial transactions between affiliates and their related organizations \u2014 loans, grants, asset transfers, and similar. Filters to Schedule R Part V only. Add AND hfhi_account_name ILIKE '%name%' to focus on a specific affiliate. Verify that schedule_r_part = 'V' matches the stored format before use."
+        ]
+      },
+      {
+        "id": "01f16019e906172f941fe32cd5061abb",
+        "question": [
+          "How does a specific affiliate compare to peers in their state and nationally in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      tax_year,\n",
+          "      current_year_total_revenue_amount             AS total_revenue,\n",
+          "      current_year_total_expenses_amount            AS total_expenses,\n",
+          "      net_revenue_amount                            AS net_revenue,\n",
+          "      operating_margin_percentage,\n",
+          "      state_affiliate_count                         AS peers_in_state,\n",
+          "      state_avg_total_revenue_amount                AS state_average_revenue,\n",
+          "      state_median_total_revenue_amount             AS state_median_revenue,\n",
+          "      state_avg_total_expenses_amount               AS state_average_expenses,\n",
+          "      national_affiliate_count                      AS national_peer_count,\n",
+          "      national_avg_total_revenue_amount             AS national_average_revenue,\n",
+          "      national_median_total_revenue_amount          AS national_median_revenue,\n",
+          "      national_avg_total_expenses_amount            AS national_average_expenses\n",
+          "  FROM {catalog}.gold.rpt_revenue_expense_sidebyside\n",
+          "  WHERE hfhi_account_name ILIKE '%' || :affiliate_name || '%'\n",
+          "    AND tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE"
+        ],
+        "parameters": [
+          {
+            "name": "affiliate_name",
+            "type_hint": "STRING",
+            "description": [
+              "Partial affiliate name, case-insensitive. Searches against the HFHI account name. "
+            ]
+          },
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          " Use when a user asks how an affiliate compares to similar organizations in their state or nationally. This is the only table that includes state and national peer benchmarks alongside individual affiliate financials."
+        ]
+      },
+      {
+        "id": "01f16019e90718eda618487063ebb927",
+        "question": [
+          "What are the balance sheet details for a specific affiliate in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      tax_year,\n",
+          "      cash_non_interest_bearing_eoy_amt             AS cash,\n",
+          "      savings_and_temp_cash_eoy_amt                 AS savings,\n",
+          "      pledges_and_grants_receivable_eoy_amt         AS pledges_receivable,\n",
+          "      accounts_receivable_eoy_amt                   AS accounts_receivable,\n",
+          "      land_bldg_equip_net_eoy_amt                   AS land_buildings_equipment_net,\n",
+          "      investments_pub_traded_sec_eoy_amt            AS public_investments,\n",
+          "      other_assets_total_eoy_amt                    AS other_assets,\n",
+          "      part10_total_assets_eoy_amt                   AS total_assets,\n",
+          "      accounts_payable_accrued_eoy_amt              AS accounts_payable,\n",
+          "      mortg_notes_secured_eoy_amt                   AS mortgages_and_notes,\n",
+          "      other_liabilities_eoy_amt                     AS other_liabilities,\n",
+          "      part10_total_liabilities_eoy_amt              AS total_liabilities,\n",
+          "      net_assets_donor_rest_eoy_amt                 AS donor_restricted_net_assets,\n",
+          "      net_assets_no_donor_rest_eoy_amt              AS unrestricted_net_assets,\n",
+          "      total_net_assets_fund_balance_eoy_amt         AS total_net_assets\n",
+          "  FROM {catalog}.gold.fact_filing\n",
+          "  WHERE hfhi_account_name ILIKE '%' || :affiliate_name || '%'\n",
+          "    AND tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'"
+        ],
+        "parameters": [
+          {
+            "name": "affiliate_name",
+            "type_hint": "STRING",
+            "description": [
+              "Partial affiliate name, case-insensitive. Searches against the HFHI account name."
+            ]
+          },
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              "4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks for balance sheet line items \u2014 individual asset and liability categories \u2014 for a specific affiliate. This level of detail is only available in fact_filing, not in the report tables. For a high-level financial summary use the scorecard query instead."
+        ]
+      },
+      {
+        "id": "01f16019e9091e44b4d7b45d630ab36e",
+        "question": [
+          "Who are the highest-paid officers across HFHI affiliates in a given year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      officer_name,\n",
+          "      title_text                                    AS title,\n",
+          "      compensation_from_filing_org_amount           AS compensation_from_org,\n",
+          "      total_compensation_amount                     AS total_compensation\n",
+          "  FROM {catalog}.gold.rpt_officer_detail\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "    AND compensation_from_filing_org_amount > 0\n",
+          "  ORDER BY total_compensation_amount DESC\n",
+          "  LIMIT :top_n"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              " 4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          },
+          {
+            "name": "top_n",
+            "type_hint": "INTEGER",
+            "description": [
+              "Typically 10\u201325. Use 10 for a standard top-10 list."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          "Use when a user asks who the highest-paid officers are across the HFHI network for a given year. Excludes unpaid board members. To find officers by title or state, use the leadership titles query instead."
+        ]
+      },
+      {
+        "id": "01f16019e90b10719f6ec868fb3e4489",
+        "question": [
+          "Which affiliates had the strongest revenue growth compared to the prior year?"
+        ],
+        "sql": [
+          "  SELECT\n",
+          "      hfhi_account_name                             AS affiliate,\n",
+          "      affiliate_state                               AS state,\n",
+          "      tax_year,\n",
+          "      current_year_total_revenue_amount             AS total_revenue,\n",
+          "      prior_year_total_revenue_amount               AS prior_year_revenue,\n",
+          "      revenue_yoy_change_amount                     AS revenue_change,\n",
+          "      revenue_yoy_change_percentage                 AS revenue_change_pct\n",
+          "  FROM {catalog}.gold.rpt_affiliate_yoy_financial\n",
+          "  WHERE tax_year = :tax_year\n",
+          "    AND is_hfhi_affiliate = TRUE\n",
+          "    AND ein != '91-1914868'\n",
+          "    AND prior_year_total_revenue_amount IS NOT NULL\n",
+          "  ORDER BY revenue_yoy_change_percentage DESC\n",
+          "  LIMIT :top_n"
+        ],
+        "parameters": [
+          {
+            "name": "tax_year",
+            "type_hint": "INTEGER",
+            "description": [
+              " 4-digit integer (e.g. 2024). IRS e-file data available from approximately 2010 to present. FY24 = 2024, FY23 = 2023, etc."
+            ]
+          },
+          {
+            "name": "top_n",
+            "type_hint": "INTEGER",
+            "description": [
+              "Typically 10\u201325. Use 10 for a standard top-10 list."
+            ]
+          }
+        ],
+        "usage_guidance": [
+          " Use when a user asks which affiliates grew the most or improved their revenue the most in a given year. Filters out affiliates with no prior year data to avoid misleading percentage calculations. Flip ORDER BY to ASC to find the largest revenue declines instead."
+        ]
+      }
+    ],
+    "join_specs": [
+      {
+        "id": "01f16019e8c81a529d1441959613feec",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_officer_detail",
+          "alias": "rpt_officer_detail"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "sql": [
+          "rpt_officer_detail.ein = rpt_affiliate_scorecard.ein AND rpt_officer_detail.tax_year = rpt_affiliate_scorecard.tax_year AND rpt_officer_detail.form_type = rpt_affiliate_scorecard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question combines officer compensation with overall affiliate financial metrics, such as comparing an officer's pay to the affiliate's total revenue or financial health."
+        ]
+      },
+      {
+        "id": "01f16019e8c91c38b8e849bc755e353b",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_officer_detail",
+          "alias": "rpt_officer_detail"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_net_revenue_dashboard",
+          "alias": "rpt_net_revenue_dashboard"
+        },
+        "sql": [
+          "rpt_officer_detail.ein = rpt_net_revenue_dashboard.ein AND rpt_officer_detail.tax_year = rpt_net_revenue_dashboard.tax_year AND rpt_officer_detail.form_type = rpt_net_revenue_dashboard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question asks about officer pay relative to the affiliate's surplus, deficit, or financial health classification."
+        ]
+      },
+      {
+        "id": "01f16019e8cb112bb43795070061156b",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_officer_detail",
+          "alias": "rpt_officer_detail"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_total_revenue_dashboard",
+          "alias": "rpt_total_revenue_dashboard"
+        },
+        "sql": [
+          "rpt_officer_detail.ein = rpt_total_revenue_dashboard.ein AND rpt_officer_detail.tax_year = rpt_total_revenue_dashboard.tax_year AND rpt_officer_detail.form_type = rpt_total_revenue_dashboard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question asks about officer compensation relative to the size of the affiliate by revenue, or when ranking officer pay alongside revenue context."
+        ]
+      },
+      {
+        "id": "01f16019e8cc1ab1bfe81d5d50161413",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_revenue_expense_sidebyside",
+          "alias": "rpt_revenue_expense_sidebyside"
+        },
+        "sql": [
+          "rpt_affiliate_scorecard.ein = rpt_revenue_expense_sidebyside.ein AND rpt_affiliate_scorecard.tax_year = rpt_revenue_expense_sidebyside.tax_year AND rpt_affiliate_scorecard.form_type = rpt_revenue_expense_sidebyside.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question needs both high-level scorecard metrics and granular revenue or expense line items, or when peer comparison benchmarks are needed alongside a scorecard view."
+        ]
+      },
+      {
+        "id": "01f16019e8ce13149c00a977d6911975",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_government_grants_dashboard",
+          "alias": "rpt_government_grants_dashboard"
+        },
+        "sql": [
+          "rpt_affiliate_scorecard.ein = rpt_government_grants_dashboard.ein AND rpt_affiliate_scorecard.tax_year = rpt_government_grants_dashboard.tax_year AND rpt_affiliate_scorecard.form_type = rpt_government_grants_dashboard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question combines overall financial health with government grant dependency, such as identifying affiliates that rely heavily on government grants and are also in deficit."
+        ]
+      },
+      {
+        "id": "01f16019e8cf1a73a141c50633a38542",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_form_schedule_coverage",
+          "alias": "rpt_form_schedule_coverage"
+        },
+        "sql": [
+          "rpt_affiliate_scorecard.ein = rpt_form_schedule_coverage.ein AND rpt_affiliate_scorecard.tax_year = rpt_form_schedule_coverage.tax_year AND rpt_affiliate_scorecard.form_type = rpt_form_schedule_coverage.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question combines financial metrics with filing complexity, public support test results, or schedule presence \u2014 for example, filtering financially at-risk affiliates that also lack a Schedule A."
+        ]
+      },
+      {
+        "id": "01f16019e8d01cc6aee2ef9fbad4b9f9",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_affiliate_yoy_financial",
+          "alias": "rpt_affiliate_yoy_financial"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "sql": [
+          "rpt_affiliate_yoy_financial.ein = rpt_affiliate_scorecard.ein AND rpt_affiliate_yoy_financial.tax_year = rpt_affiliate_scorecard.tax_year AND rpt_affiliate_yoy_financial.form_type = rpt_affiliate_scorecard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question needs multi-year financial trends alongside the latest scorecard summary or financial health classification for an affiliate."
+        ]
+      },
+      {
+        "id": "01f16019e8d11fe089002e5a05129246",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_total_expense_dashboard",
+          "alias": "rpt_total_expense_dashboard"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_total_revenue_dashboard",
+          "alias": "rpt_total_revenue_dashboard"
+        },
+        "sql": [
+          "rpt_total_expense_dashboard.ein = rpt_total_revenue_dashboard.ein AND rpt_total_expense_dashboard.tax_year = rpt_total_revenue_dashboard.tax_year AND rpt_total_expense_dashboard.form_type = rpt_total_revenue_dashboard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question asks to compare revenue and expenses side by side with peer rankings for both, or when both revenue mix and expense function breakdown are needed together."
+        ]
+      },
+      {
+        "id": "01f16019e90c1393a144ec897b85c15b",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_total_expense_dashboard",
+          "alias": "rpt_total_expense_dashboard"
+        },
+        "sql": [
+          "rpt_affiliate_scorecard.ein = rpt_total_expense_dashboard.ein AND rpt_affiliate_scorecard.tax_year = rpt_total_expense_dashboard.tax_year AND rpt_affiliate_scorecard.form_type = rpt_total_expense_dashboard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question combines scorecard-level financial summary with detailed expense allocation \u2014 program, management, and fundraising expense percentages and state or national expense rankings."
+        ]
+      },
+      {
+        "id": "01f16019e9101bbd95079d03957ddd97",
+        "left": {
+          "identifier": "{catalog}.gold.fact_filing_schedule_r_related",
+          "alias": "fact_filing_schedule_r_related"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "sql": [
+          "fact_filing_schedule_r_related.ein = rpt_affiliate_scorecard.ein AND fact_filing_schedule_r_related.tax_year = rpt_affiliate_scorecard.tax_year AND fact_filing_schedule_r_related.form_type = rpt_affiliate_scorecard.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a user asks about related organizations or entities alongside the filing affiliate's financial data."
+        ]
+      },
+      {
+        "id": "01f16019e9111d5f881b1bedd880c92d",
+        "left": {
+          "identifier": "{catalog}.gold.fact_filing_schedule_r_related",
+          "alias": "fact_filing_schedule_r_related"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.fact_filing",
+          "alias": "fact_filing"
+        },
+        "sql": [
+          "fact_filing_schedule_r_related.ein = fact_filing.ein AND fact_filing_schedule_r_related.tax_year = fact_filing.tax_year AND fact_filing_schedule_r_related.form_type = fact_filing.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a user asks about related organizations or entities alongside the filing affiliate's financial data."
+        ]
+      },
+      {
+        "id": "01f16019e9131066b7993561ecc3ed7e",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_affiliate_scorecard",
+          "alias": "rpt_affiliate_scorecard"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.fact_filing",
+          "alias": "fact_filing"
+        },
+        "sql": [
+          "rpt_affiliate_scorecard.ein = fact_filing.ein AND rpt_affiliate_scorecard.tax_year = fact_filing.tax_year AND rpt_affiliate_scorecard.form_type = fact_filing.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question needs both scorecard summary metrics and individual balance sheet line items (cash, receivables, mortgages, donor-restricted net assets) only available in fact_filing."
+        ]
+      },
+      {
+        "id": "01f16019e9141804a8eba08f9f6e1862",
+        "left": {
+          "identifier": "{catalog}.gold.fact_filing",
+          "alias": "fact_filing"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.dim_affiliate",
+          "alias": "dim_affiliate"
+        },
+        "sql": [
+          "fact_filing.ein = dim_affiliate.ein",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use to look up affiliate name or HFHI account details when querying balance sheet data directly from fact_filing."
+        ]
+      },
+      {
+        "id": "01f16019e9151ecc9bf091f9400f02e8",
+        "left": {
+          "identifier": "{catalog}.gold.rpt_officer_detail",
+          "alias": "rpt_officer_detail"
+        },
+        "right": {
+          "identifier": "{catalog}.gold.fact_filing",
+          "alias": "fact_filing"
+        },
+        "sql": [
+          "rpt_officer_detail.ein = fact_filing.ein AND rpt_officer_detail.tax_year = fact_filing.tax_year AND rpt_officer_detail.form_type = fact_filing.form_type",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use when a question needs both officer compensation data and individual balance sheet line items that are only available in fact_filing (e.g., cash, receivables, net assets). For most officer + financial questions, prefer joining rpt_officer_detail to rpt_affiliate_scorecard or rpt_net_revenue_dashboard instead \u2014 only route through fact_filing when the specific balance sheet columns are needed."
+        ]
+      }
+    ],
+    "sql_snippets": {
+      "filters": [
+        {
+          "id": "01f16019e8d31799890ceff283380fd6",
+          "sql": ["rpt_affiliate_scorecard.is_latest_year_indicator = TRUE"],
+          "display_name": "latest year",
+          "instruction": [
+            "Apply by default when a user asks about an affiliate or group of affiliates without specifying a year or time range. Do not apply when the user asks about trends, year-over-year changes, historical data, or specifies a particular year."
+          ],
+          "synonyms": [
+            "most recent year",
+            "current year",
+            "latest data",
+            "most recent filing",
+            "latest filing",
+            "right now",
+            "today",
+            "current"
+          ]
+        },
+        {
+          "id": "01f16019e8d41a9aa96d4a1b8f24a99e",
+          "sql": ["rpt_affiliate_scorecard.in_5yr_window_indicator = TRUE  "],
+          "display_name": "last 5 years",
+          "instruction": [
+            "Apply when a user asks about trends, changes over time, or performance across multiple years without specifying exact years. Do not apply when the user asks for a single snapshot or says \"latest\" or \"most recent.\""
+          ],
+          "synonyms": [
+            "recent years",
+            "recent trends",
+            "last few years",
+            "past 5 years",
+            "five year window",
+            "multi-year",
+            "over time",
+            "historical",
+            "trend"
+          ]
+        },
+        {
+          "id": "01f16019e8d6109aa833ee9226c5120b",
+          "sql": ["rpt_affiliate_scorecard.is_hfhi_affiliate = TRUE"],
+          "display_name": "HFHI affiliates only",
+          "instruction": [
+            "Apply when a user refers to \"our affiliates,\" \"Habitat affiliates,\" or the HFHI network specifically. Do not apply when the user is asking about all organizations in the dataset or peer comparisons that include non-HFHI organizations."
+          ],
+          "synonyms": [
+            "our affiliates",
+            "Habitat affiliates",
+            "HFHI network",
+            "partner affiliates",
+            "Habitat for Humanity affiliates",
+            "network affiliates"
+          ]
+        },
+        {
+          "id": "01f16019e8d7130889f29259bad2d060",
+          "sql": [" rpt_affiliate_scorecard.form_type = '990'"],
+          "display_name": "Full Form 990 filers only",
+          "instruction": [
+            "Apply when a question involves schedule-level data \u2014 Schedule A, Schedule R, or officer compensation \u2014 which is only available for full Form 990 filers, not 990-EZ. Do not apply as a general filter; smaller organizations file 990-EZ and should be included in most financial analyses unless a specific schedule is required."
+          ],
+          "synonyms": [
+            "990 filers",
+            "full 990",
+            "organizations with schedules",
+            "larger organizations",
+            "Form 990 only"
+          ]
+        },
+        {
+          "id": "01f16019e8d81c1fa242179251320d9d",
+          "sql": [
+            "rpt_affiliate_scorecard.is_top_decile_revenue_indicator = TRUE"
+          ],
+          "display_name": "Top decile by revenue",
+          "instruction": [
+            "Apply when a user asks about the largest or highest-earning affiliates. This represents the top 10% of affiliates nationally by total revenue for a given year. Do not confuse with financial health \u2014 a top-decile affiliate can still be in deficit."
+          ],
+          "synonyms": [
+            "top 10 percent",
+            "largest affiliates",
+            "top revenue affiliates",
+            "highest earning",
+            "top earners",
+            "biggest",
+            "largest organizations"
+          ]
+        },
+        {
+          "id": "01f16019e8da1245bef22f826511684a",
+          "sql": [
+            "rpt_government_grants_dashboard.government_grants_percentage_of_revenue >= 0.33"
+          ],
+          "display_name": "High government grant reliance",
+          "instruction": [
+            "Apply when a user asks which affiliates depend heavily on government funding. Uses 33% of total revenue as the threshold. Avoid applying this to financial health questions \u2014 government grant reliance is a revenue mix concern, not a surplus/deficit indicator."
+          ],
+          "synonyms": [
+            "government dependent",
+            "relies on government",
+            "government funded",
+            "heavy government grants",
+            "high grant dependency",
+            "government reliant"
+          ]
+        },
+        {
+          "id": "01f16019e8db17e786e1af761ba0e5b2",
+          "sql": [
+            "rpt_total_expense_dashboard.program_expense_percentage >= 65 "
+          ],
+          "display_name": "Strong program efficiency",
+          "instruction": [
+            "Apply when a user asks which affiliates spend most of their budget on programs rather than administration or fundraising. Uses 65% as the threshold, in line with common nonprofit watchdog standards. Do not apply to questions about revenue or overall financial health \u2014 this only describes how expenses are allocated."
+          ],
+          "synonyms": [
+            "efficient",
+            "high program spending",
+            "mission focused",
+            "good overhead ratio",
+            "meets program threshold",
+            "low overhead"
+          ]
+        },
+        {
+          "id": "01f16019e8dd1182af3450e1580544eb",
+          "sql": [
+            "rpt_affiliate_scorecard.current_year_revenues_less_expenses_amount < 0"
+          ],
+          "display_name": "Affiliates in deficit",
+          "instruction": [
+            "Apply when a user asks which affiliates are spending more than they bring in. Do not use financial_health_flag for this \u2014 use this filter instead, as it works directly from reported figures. Can be combined with the Latest year or Last 5 years filter."
+          ],
+          "synonyms": [
+            "losing money",
+            "in the red",
+            "deficit",
+            "spending more than they earn",
+            "negative net revenue",
+            "financially struggling",
+            "overspending"
+          ]
+        },
+        {
+          "id": "01f16019e8de17fc820868258bb8af68",
+          "sql": [
+            "rpt_affiliate_scorecard.current_year_revenues_less_expenses_amount > 0"
+          ],
+          "display_name": "Affiliates with surplus",
+          "instruction": [
+            "Apply when a user asks which affiliates ended the year with more revenue than expenses. Complement to the \"Affiliates in deficit\" filter. Can be combined with the Latest year or Last 5 years filter."
+          ],
+          "synonyms": [
+            "in the black",
+            "surplus",
+            "profitable",
+            "making money",
+            "positive net revenue",
+            "financially healthy",
+            "ending the year ahead"
+          ]
+        },
+        {
+          "id": "01f16019e8df1b6ab0e439532466c45d",
+          "sql": ["rpt_officer_detail.compensation_from_filing_org_amount > 0"],
+          "display_name": "Compensated officers only",
+          "instruction": [
+            "Apply to rpt_officer_detail when a user is asking about paid leadership rather than volunteers. Board members and directors often serve without pay \u2014 this filter removes them so the result focuses only on individuals actually receiving a salary or compensation from the organization."
+          ],
+          "synonyms": [
+            "paid staff",
+            "paid officers",
+            "salaried",
+            "receiving compensation",
+            "paid employees",
+            "compensated"
+          ]
+        },
+        {
+          "id": "01f16019e9051025a52bd4f8e7cbfe98",
+          "sql": [" rpt_affiliate_scorecard.ein != '911914868'"],
+          "display_name": "Exclude HFHI International",
+          "instruction": [
+            "Always apply when aggregating revenue, expenses, or counts across affiliates. Habitat for Humanity International (EIN 911914868) is included in the dataset as an affiliate but is the parent organization, not a local affiliate \u2014 including it skews network-wide totals. Do not apply when the user is specifically asking about HFHI International itself."
+          ],
+          "synonyms": [
+            "exclude international",
+            "remove HFHI international",
+            "affiliates only",
+            "exclude parent org",
+            "exclude headquarters"
+          ]
+        },
+        {
+          "id": "01f16019e90d1839a10ae913408159e2",
+          "sql": ["rpt_affiliate_scorecard.form_type = '990EZ'"],
+          "display_name": "990-EZ filers only",
+          "instruction": [
+            "Apply when a user wants to focus on smaller affiliates that file the short form. Note that schedule-level data (Schedule A, Schedule R, officer compensation detail) is not available for 990-EZ filers. Do not apply generally \u2014 most analyses should include both form types."
+          ],
+          "synonyms": [
+            "small organizations",
+            "990-EZ",
+            "short form filers",
+            "smaller affiliates",
+            "form 990-EZ"
+          ]
+        },
+        {
+          "id": "01f16019e9171748a310327bf9d99046",
+          "sql": [
+            "fact_filing_schedule_r_related.schedule_r_part = 'II - Related Tax-Exempt Organizations'"
+          ],
+          "display_name": "Schedule R Part II only",
+          "instruction": [
+            "Apply when a user asks about related tax-exempt organizations specifically. Schedule R Part II covers organizations related to the filer that are also tax-exempt. Other parts cover partnerships (III), corporations/trusts (IV), and transactions (V)."
+          ],
+          "synonyms": [
+            "related tax-exempt organizations",
+            "related nonprofits",
+            "Part II",
+            "related organizations"
+          ]
+        },
+        {
+          "id": "01f16019e9181d8bb48cb4d6b7b5482e",
+          "sql": [
+            "fact_filing_schedule_r_related.schedule_r_part = 'I - Disregarded Entities'"
+          ],
+          "display_name": "Schedule R Part I Only",
+          "instruction": [
+            "Apply when a user asks about disregarded entities connected to an affiliate. Schedule R Part I covers entities that are disregarded as separate from the filer for federal tax purposes."
+          ],
+          "synonyms": [
+            "disregarded entities",
+            "Part I",
+            "related disregarded entities"
+          ]
+        }
+      ],
+      "expressions": [
+        {
+          "id": "01f16019e8ec16fd9dafa7b4be5bea2b",
+          "sql": [
+            "ROUND(rpt_affiliate_scorecard.total_liabilities_eoy_amount / NULLIF(rpt_affiliate_scorecard.total_assets_eoy_amount, 0) * 100, 1)"
+          ],
+          "display_name": "Debt-to-asset ratio",
+          "instruction": [
+            "Shows what percentage of an affiliate's total assets are financed by liabilities. Lower is generally better \u2014 above 75% may indicate financial strain. Do not confuse with profitability; an affiliate can run a surplus and still carry high debt. Present as a percentage with one decimal place."
+          ],
+          "synonyms": [
+            "leverage ratio",
+            "debt ratio",
+            "liabilities to assets",
+            "how much debt",
+            "debt percentage",
+            "financial leverage"
+          ]
+        },
+        {
+          "id": "01f16019e8ed1c0f82da2dff8a7b306b",
+          "sql": [
+            "ROUND(rpt_affiliate_scorecard.net_assets_fund_balance_eoy_amount / NULLIF(rpt_affiliate_scorecard.current_year_total_expenses_amount / 12, 0), 1)"
+          ],
+          "display_name": "Net assets coverage",
+          "instruction": [
+            "Shows how many months an affiliate could continue operating on its net assets if all revenue stopped. Above 3 months is generally considered healthy for a nonprofit. A negative value means liabilities exceed assets. This reflects balance sheet strength, not annual profitability \u2014 do not use as a substitute for net revenue margin."
+          ],
+          "synonyms": [
+            "months of reserves",
+            "operating reserves",
+            "reserve months",
+            "runway",
+            "liquidity",
+            "how long could they operate"
+          ]
+        },
+        {
+          "id": "01f16019e8ef108cb7ff9fdff0eba29c",
+          "sql": [
+            "CASE WHEN rpt_affiliate_scorecard.current_year_total_revenue_amount >= 10000000 THEN 'Large (over $10M)' WHEN rpt_affiliate_scorecard.current_year_total_revenue_amount >= 2000000 THEN 'Medium ($2M-$10M)' WHEN rpt_affiliate_scorecard.current_year_total_revenue_amount >= 500000 THEN 'Small ($500K-$2M)' WHEN rpt_affiliate_scorecard.current_year_total_revenue_amount > 0 THEN 'Micro (under $500K)' ELSE 'Unknown' END"
+          ],
+          "display_name": "Revenue size tier",
+          "instruction": [
+            "Categorizes each affiliate into one of four size bands based on total revenue. Use for grouping or filtering when a user asks about small, large, or similarly sized affiliates. Note that these thresholds are approximate \u2014 check with HFHI if official internal size definitions exist."
+          ],
+          "synonyms": [
+            "size",
+            "affiliate size",
+            "organization size",
+            "how big",
+            "small medium large",
+            "size category",
+            "size group",
+            "size tier"
+          ]
+        },
+        {
+          "id": "01f16019e8f0190d8111caba630ae394",
+          "sql": [
+            "CASE WHEN rpt_affiliate_scorecard.current_year_revenues_less_expenses_amount > 0 THEN 'Surplus' WHEN rpt_affiliate_scorecard.current_year_revenues_less_expenses_amount < 0 THEN 'Deficit' ELSE 'Breakeven' END"
+          ],
+          "display_name": "Surplus or deficit",
+          "instruction": [
+            "A plain-English label for whether the affiliate ended the year ahead or behind. Use this instead of financial_health_flag, which is not yet implemented. This is a simplified three-way classification \u2014 it does not distinguish between a small deficit and a severe one, so pair it with net revenue figures for full context."
+          ],
+          "synonyms": [
+            "financial result",
+            "in the black",
+            "in the red",
+            "profitable or not",
+            "financial outcome",
+            "surplus or deficit",
+            "ending position"
+          ]
+        },
+        {
+          "id": "01f16019e8f11aaba60b23bcfabd2c21",
+          "sql": [
+            "CASE WHEN rpt_affiliate_scorecard.revenue_yoy_change_percentage > 5 THEN 'Growing' WHEN rpt_affiliate_scorecard.revenue_yoy_change_percentage < -5 THEN 'Declining' WHEN rpt_affiliate_scorecard.revenue_yoy_change_percentage IS NULL THEN 'No prior year data' ELSE 'Stable' END"
+          ],
+          "display_name": "Revenue trend",
+          "instruction": [
+            "A plain-English label for whether an affiliate's revenue is growing, declining, or stable compared to the prior year. Growing means more than 5% increase; Declining means more than 5% decrease; Stable means within that range. Use alongside the Last 5 years filter for trend analysis. Do not use as a substitute for the actual year-over-year percentage, which gives more precise context."
+          ],
+          "synonyms": [
+            "revenue direction",
+            "growing or declining",
+            "revenue movement",
+            "trending up or down",
+            "revenue change",
+            "revenue trajectory"
+          ]
+        },
+        {
+          "id": "01f16019e8f21c2b932d16e3068a64f3",
+          "sql": [
+            "CASE WHEN rpt_officer_detail.is_officer_indicator THEN 'Officer' WHEN rpt_officer_detail.is_key_employee_indicator THEN 'Key Employee' WHEN rpt_officer_detail.is_highest_compensated_employee_indicator THEN 'Highest Compensated Employee' WHEN rpt_officer_detail.is_individual_trustee_or_director_indicator THEN 'Director or Trustee' WHEN rpt_officer_detail.is_institutional_trustee_indicator THEN 'Institutional Trustee' WHEN rpt_officer_detail.is_former_officer_director_trustee_indicator THEN 'Former Officer or Director' ELSE 'Other' END"
+          ],
+          "display_name": "Primary officer role",
+          "instruction": [
+            "Converts the six role indicator flags in the officer table into a single readable label. Use when a user asks to filter or group officers by their role (e.g. \"show only key employees\" or \"list all officers\"). An individual can hold multiple roles \u2014 this field returns the highest-priority one in the order listed above."
+          ],
+          "synonyms": [
+            "role",
+            "job title type",
+            "position type",
+            "officer type",
+            "what is their role",
+            "leadership role"
+          ]
+        },
+        {
+          "id": "01f16019e90f1afcb44232bfa43ba1bd",
+          "sql": [
+            "CASE WHEN rpt_affiliate_scorecard.expense_yoy_change_percentage > 5 THEN 'Growing' WHEN rpt_affiliate_scorecard.expense_yoy_change_percentage < -5 THEN 'Declining' WHEN rpt_affiliate_scorecard.expense_yoy_change_percentage IS NULL THEN 'No prior year data' ELSE 'Stable' END"
+          ],
+          "display_name": "Expense trend",
+          "instruction": [
+            "A plain-English label for whether an affiliate's expenses are growing, declining, or stable compared to the prior year. Growing means more than 5% increase; Declining means more than 5% decrease; Stable means within that range. Use alongside the Revenue trend field to identify affiliates where expenses are growing faster than revenue."
+          ],
+          "synonyms": [
+            "expense direction",
+            "spending trend",
+            "costs growing or declining",
+            "expense movement",
+            "spending trajectory"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "id": "01f16019e8e112079c19ff2009ae00a3",
+          "sql": [
+            "SUM(rpt_affiliate_scorecard.current_year_total_revenue_amount)"
+          ],
+          "display_name": "Total revenue",
+          "instruction": [
+            "Apply when a user asks for total revenue across a group of affiliates. Always combine with a year filter to avoid summing across all years. Present as a dollar amount with commas."
+          ],
+          "synonyms": [
+            "revenue total",
+            "combined revenue",
+            "aggregate revenue",
+            "sum of revenue",
+            "all revenue",
+            "revenue across affiliates"
+          ]
+        },
+        {
+          "id": "01f16019e8e214fa959d3cfc143f0abe",
+          "sql": [
+            "AVG(rpt_affiliate_scorecard.current_year_total_revenue_amount)"
+          ],
+          "display_name": "Average revenue per affiliate",
+          "instruction": [
+            "Apply when a user asks what a typical affiliate earns or wants to compare an individual affiliate against the average. Always combine with a year filter. Present as a dollar amount."
+          ],
+          "synonyms": [
+            "average revenue",
+            "mean revenue",
+            "typical revenue",
+            "revenue per affiliate",
+            "how much does a typical affiliate make"
+          ]
+        },
+        {
+          "id": "01f16019e8e31677a946e811e1fc15da",
+          "sql": [
+            "SUM(rpt_affiliate_scorecard.current_year_revenues_less_expenses_amount)"
+          ],
+          "display_name": "Total net revenue",
+          "instruction": [
+            "Apply when a user wants the combined net result across a group of affiliates. A negative result means affiliates collectively spent more than they earned. Always combine with a year filter."
+          ],
+          "synonyms": [
+            "net revenue total",
+            "total surplus",
+            "total deficit",
+            "combined net",
+            "overall surplus",
+            "overall deficit",
+            "total profit"
+          ]
+        },
+        {
+          "id": "01f16019e8e41835a680a8b16ed48b9b",
+          "sql": ["COUNT(DISTINCT rpt_affiliate_scorecard.ein)"],
+          "display_name": "Number of affiliates",
+          "instruction": [
+            "Apply when a user asks how many affiliates meet a given condition. Uses DISTINCT EIN to avoid double-counting. Always combine with the Latest year filter unless the user is explicitly asking across multiple years."
+          ],
+          "synonyms": [
+            "count of affiliates",
+            "how many affiliates",
+            "affiliate count",
+            "number of organizations",
+            "total affiliates",
+            "how many"
+          ]
+        },
+        {
+          "id": "01f16019e8e519adaf6edf37b3349924",
+          "sql": [
+            "SUM(rpt_government_grants_dashboard.government_grants_amount)"
+          ],
+          "display_name": "Total government grants",
+          "instruction": [
+            "Apply when a user asks about the total amount of government funding received across a group of affiliates. Always combine with a year filter."
+          ],
+          "synonyms": [
+            "government funding total",
+            "total government money",
+            "combined government grants",
+            "sum of government grants",
+            "total grants received"
+          ]
+        },
+        {
+          "id": "01f16019e8e61a9b870188f066693a90",
+          "sql": ["SUM(rpt_officer_detail.total_compensation_amount)"],
+          "display_name": "Total officer compensation",
+          "instruction": [
+            "Apply when a user asks about total compensation paid to officers and key employees. Combine with the \"Compensated officers only\" filter when the user wants to exclude unpaid board members."
+          ],
+          "synonyms": [
+            "total compensation",
+            "combined pay",
+            "total officer pay",
+            "leadership pay",
+            "how much was paid to officers",
+            "total salaries"
+          ]
+        },
+        {
+          "id": "01f16019e8e71c6eaab7fc06be0638ff",
+          "sql": [
+            "SUM(rpt_affiliate_scorecard.current_year_total_expenses_amount)"
+          ],
+          "display_name": "Total expenses",
+          "instruction": [
+            "Apply when a user asks for the total amount spent across a group of affiliates. Always combine with a year filter. Present as a dollar amount with commas."
+          ],
+          "synonyms": [
+            "expenses total",
+            "combined expenses",
+            "total spending",
+            "aggregate expenses",
+            "how much was spent"
+          ]
+        },
+        {
+          "id": "01f16019e8e81deeb5b3d168a6c7ff3c",
+          "sql": [
+            "SUM(rpt_affiliate_scorecard.current_year_revenues_less_expenses_amount) / NULLIF(SUM(rpt_affiliate_scorecard.current_year_total_revenue_amount), 0) * 100"
+          ],
+          "display_name": "Average net revenue margin",
+          "instruction": [
+            "Apply when a user asks about the overall financial margin across a group of affiliates \u2014 calculated as total net revenue divided by total revenue, expressed as a percentage. A positive result means the group collectively runs a surplus; negative means a collective deficit. Present rounded to one decimal place with a % sign."
+          ],
+          "synonyms": [
+            "average margin",
+            "typical margin",
+            "network margin",
+            "overall margin",
+            "how profitable",
+            "average profitability"
+          ]
+        },
+        {
+          "id": "01f16019e8ea1444b1280517942243cd",
+          "sql": ["AVG(rpt_officer_detail.total_compensation_amount)"],
+          "display_name": "Average officer compensation",
+          "instruction": [
+            "Apply when a user asks what a typical officer or key employee earns. Combine with the \"Compensated officers only\" filter to exclude unpaid board members from the average."
+          ],
+          "synonyms": [
+            "average pay",
+            "typical officer salary",
+            "average compensation",
+            "typical compensation",
+            "average officer pay"
+          ]
+        },
+        {
+          "id": "01f16019e8eb15babb8365ad9dac16c0",
+          "sql": [
+            "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rpt_affiliate_scorecard.current_year_total_revenue_amount)"
+          ],
+          "display_name": " Median revenue",
+          "instruction": [
+            "Apply when a user asks what a typical affiliate earns. Prefer this over average revenue when the question is about a \"typical\" or \"middle\" affiliate, since a small number of large affiliates can skew the average significantly."
+          ],
+          "synonyms": [
+            "median revenue",
+            "typical revenue",
+            "middle revenue",
+            "typical affiliate revenue"
+          ]
+        },
+        {
+          "id": "01f16019e9081c2ea228312cc4e0bce9",
+          "sql": ["SUM(rpt_affiliate_scorecard.total_assets_eoy_amount)"],
+          "display_name": "Total assets",
+          "instruction": [
+            "Apply when a user asks about the combined asset base across a group of affiliates. Always combine with a year filter. Present as a dollar amount with commas."
+          ],
+          "synonyms": [
+            "combined assets",
+            "total asset base",
+            "assets across affiliates",
+            "how much do affiliates own"
+          ]
+        },
+        {
+          "id": "01f16019e90e1958b99c709f78fb7e8b",
+          "sql": ["SUM(rpt_affiliate_scorecard.total_liabilities_eoy_amount)"],
+          "display_name": "Total liabilities",
+          "instruction": [
+            "Apply when a user asks about the combined liabilities across a group of affiliates. Always combine with a year filter. Present as a dollar amount with commas. Pair with Total assets to give a complete balance sheet picture."
+          ],
+          "synonyms": [
+            "combined liabilities",
+            "total debt",
+            "aggregate liabilities",
+            "how much do affiliates owe"
+          ]
+        },
+        {
+          "id": "01f16019e91a14ea8a6908104f9a1072",
+          "sql": [
+            "COUNT(DISTINCT fact_filing_schedule_r_related.related_entity_ein)"
+          ],
+          "display_name": "Count of related entities",
+          "instruction": [
+            "Apply when a user asks how many related organizations an affiliate has. Uses DISTINCT EIN to avoid double-counting entities that appear across multiple Schedule R parts."
+          ],
+          "synonyms": [
+            "number of related organizations",
+            "how many related entities",
+            "related org count",
+            "number of affiliates connected"
+          ]
+        }
+      ]
+    }
+  },
+  "benchmarks": {
+    "questions": [
+      {
+        "id": "01f16019e9251ede987734e140ab4c24",
+        "question": [
+          "Which states have the highest total revenue across all affiliates?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n",
+              "  affiliate_state,\n",
+              "  COUNT(DISTINCT ein) AS affiliate_count,\n",
+              "  SUM(current_year_total_revenue_amount) AS total_revenue\n",
+              "FROM\n",
+              "  {catalog}.gold.rpt_total_revenue_dashboard\n",
+              "WHERE\n",
+              "  is_hfhi_affiliate = TRUE\n",
+              "  AND ein != '91-1914868'\n",
+              "  AND is_latest_year_indicator = TRUE\n",
+              "  AND affiliate_state IS NOT NULL\n",
+              "GROUP BY\n",
+              "  affiliate_state\n",
+              "ORDER BY\n",
+              "  total_revenue DESC\n",
+              "LIMIT 10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "01f16019e9221ec1ac50e08d3955f3d1",
+        "question": [
+          "Which 10 affiliates had the highest total expenses in FY24, and how did that compare to FY23?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n",
+              "  affiliate_name,\n",
+              "  affiliate_state,\n",
+              "  current_year_total_expenses_amount,\n",
+              "  prior_year_total_expenses_amount,\n",
+              "  yoy_expense_change_amount,\n",
+              "  yoy_expense_change_percentage\n",
+              "FROM\n",
+              "  {catalog}.gold.rpt_total_expense_dashboard\n",
+              "WHERE\n",
+              "  is_hfhi_affiliate = TRUE\n",
+              "  AND ein != '911914868'\n",
+              "  AND tax_year = 2024\n",
+              "ORDER BY\n",
+              "  current_year_total_expenses_amount DESC\n",
+              "LIMIT 10"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

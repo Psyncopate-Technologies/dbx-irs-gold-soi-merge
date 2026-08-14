@@ -1,0 +1,664 @@
+version: 2
+
+models:
+  - name: enr_affiliate_filing
+    description: >
+      Filing spine. One deduped row per (ein, tax_year, form_type) from the union
+      of 990 and 990-EZ. LEFT JOINs master_affiliates for HFHI enrichment.
+      990-only columns (e.g. gross_receipts_amt, BOY balance sheet) are NULL for EZ rows.
+    config:
+      tags:
+        - form990
+        - form990ez
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        description: IRS Employer Identification Number (9 digits, no dashes).
+        data_tests: [not_null]
+      - name: organization_name
+        description: Legal name of the filing organization as reported on the return.
+      - name: doing_business_as_name
+        description: Trade or DBA name, if different from the legal name.
+      - name: tax_year
+        description: Calendar or fiscal tax year the return covers (e.g. 2022).
+        data_tests: [not_null]
+      - name: tax_period_begin
+        description: First day of the tax period covered by this return.
+      - name: tax_period_end
+        description: Last day of the tax period covered by this return.
+      - name: return_type_cd
+        description: IRS return type code (e.g. 990, 990EZ, 990PF).
+      - name: return_version
+        description: IRS XML schema version used to file this return (e.g. 2019v5.0).
+      - name: form_type
+        description: Normalized form type — '990' or '990EZ'.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['990', '990EZ']
+      - name: filer_state
+        description: US state or territory where the organization is registered.
+      - name: amended_return_ind
+        description: True if this is an amended (superseding) return.
+        data_tests: [not_null]
+      - name: address_change_ind
+        description: True if the organization's address changed since the prior filing.
+      - name: activity_or_mission_desc
+        description: Organization's primary mission or activity description from the return.
+      - name: gross_receipts_amt
+        description: Total gross receipts reported in the return header. NULL for 990EZ filings.
+      - name: voting_members_governing_body_cnt
+        description: Number of voting members of the governing body. NULL for 990EZ filings.
+      - name: voting_members_independent_cnt
+        description: Number of independent voting members of the governing body. NULL for 990EZ filings.
+      - name: total_employee_cnt
+        description: Total number of employees (FTE and part-time combined). NULL for 990EZ filings.
+      - name: total_volunteers_cnt
+        description: Estimated number of volunteers. NULL for 990EZ filings.
+      - name: cy_contributions_grants_amt
+        description: Current year total contributions, gifts, grants, and similar amounts received (Part I line 8 / EZ line 1).
+      - name: cy_program_service_revenue_amt
+        description: Current year program service revenue (Part I line 9 / EZ line 2).
+      - name: cy_investment_income_amt
+        description: Current year investment income (Part I line 10 / EZ line 4).
+      - name: cy_other_revenue_amt
+        description: Current year other revenue (Part I line 11 / EZ line 6).
+      - name: cy_total_revenue_amt
+        description: Current year total revenue — sum of all revenue lines (Part I line 12 / EZ line 9).
+      - name: cy_grants_and_similar_paid_amt
+        description: Current year grants and similar amounts paid (Part I line 13 / EZ line 10).
+      - name: cy_benefits_paid_to_members_amt
+        description: Current year benefits paid to or for members (Part I line 14 / EZ line 11).
+      - name: cy_salaries_comp_emp_bnft_paid_amt
+        description: Current year salaries, other compensation, and employee benefits (Part I line 15 / EZ line 12).
+      - name: cy_total_prof_fndrsng_expns_amt
+        description: Current year total professional fundraising expenses (Part I line 16a). NULL for 990EZ filings.
+      - name: cy_total_fundraising_expense_amt
+        description: Current year total fundraising expenses (Part I line 16b). NULL for 990EZ filings.
+      - name: cy_other_expenses_amt
+        description: Current year other expenses not covered by other lines (Part I line 17 / EZ line 13).
+      - name: cy_total_expenses_amt
+        description: Current year total expenses (Part I line 18 / EZ line 17).
+      - name: cy_revenues_less_expenses_amt
+        description: Current year net income or loss — total revenue minus total expenses (Part I line 19 / EZ line 21).
+      - name: total_assets_boy_amt
+        description: Total assets at the beginning of the year (Part I line 20 column A). NULL for 990EZ filings.
+      - name: total_assets_eoy_amt
+        description: Total assets at the end of the year (Part I line 20 column B / EZ line 25 column B).
+      - name: total_liabilities_boy_amt
+        description: Total liabilities at the beginning of the year (Part I line 21 column A). NULL for 990EZ filings.
+      - name: total_liabilities_eoy_amt
+        description: Total liabilities at the end of the year (Part I line 21 column B / EZ line 26 column B).
+      - name: net_assets_or_fund_balances_boy_amt
+        description: Net assets or fund balances at beginning of year (Part I line 22 column A). NULL for 990EZ filings.
+      - name: net_assets_or_fund_balances_eoy_amt
+        description: Net assets or fund balances at end of year (Part I line 22 column B / EZ line 27 column B).
+      - name: schedule_a_present
+        description: True if Schedule A (Public Charity Status) was attached to this filing.
+      - name: schedule_b_present
+        description: True if Schedule B (Schedule of Contributors) was attached.
+      - name: schedule_c_present
+        description: True if Schedule C (Political Campaign and Lobbying) was attached.
+      - name: schedule_d_present
+        description: True if Schedule D (Supplemental Financial Statements) was attached.
+      - name: schedule_e_present
+        description: True if Schedule E (Schools) was attached.
+      - name: schedule_f_present
+        description: True if Schedule F (Statement of Activities Outside the US) was attached.
+      - name: schedule_g_present
+        description: True if Schedule G (Fundraising or Gaming Activities) was attached.
+      - name: schedule_h_present
+        description: True if Schedule H (Hospitals) was attached.
+      - name: schedule_i_present
+        description: True if Schedule I (Grants and Other Assistance) was attached.
+      - name: schedule_j_present
+        description: True if Schedule J (Compensation Information) was attached.
+      - name: schedule_k_present
+        description: True if Schedule K (Supplemental Information on Tax-Exempt Bonds) was attached.
+      - name: schedule_l_present
+        description: True if Schedule L (Transactions with Interested Persons) was attached.
+      - name: schedule_m_present
+        description: True if Schedule M (Noncash Contributions) was attached.
+      - name: schedule_n_present
+        description: True if Schedule N (Liquidation, Termination, or Dissolution) was attached.
+      - name: schedule_o_present
+        description: True if Schedule O (Supplemental Information) was attached.
+      - name: schedule_r_present
+        description: True if Schedule R (Related Organizations) was attached.
+      - name: hfhi_partner_id
+        description: HFHI internal partner identifier. NULL if the EIN does not match an HFHI affiliate.
+      - name: hfhi_account_name
+        description: HFHI CRM account name. Reserved for future CRM integration — currently NULL.
+      - name: affiliate_name
+        description: Organization name from the HFHI affiliate reference list. NULL if not an affiliate.
+      - name: affiliate_city
+        description: City from the HFHI affiliate reference list. Reserved — currently NULL.
+      - name: affiliate_state
+        description: State or province from the HFHI affiliate reference list. NULL if not an affiliate.
+      - name: is_hfhi_affiliate
+        description: True if the filing EIN matches a record in the HFHI affiliate list.
+        data_tests: [not_null]
+      - name: _source_file
+        description: Path of the source XML file in the UC Volume that produced this record.
+      - name: _bronze_ingested_at
+        description: Timestamp when this record was loaded into the bronze layer.
+      - name: _run_id
+        description: Pipeline run ID for lineage tracing back to the bronze job execution.
+      - name: _bronze_schema_version
+        description: Schema version tag of the bronze record at ingestion time.
+      - name: _silver_processed_at
+        description: Timestamp when this record was last written or merged into the silver layer.
+        data_tests: [not_null]
+
+  - name: enr_affiliate_financial_summary
+    description: >
+      Wide financial detail for both Form 990 and 990-EZ filers. Sources
+      header and Part I rollups from enr_affiliate_filing, then LEFT JOINs
+      Part VIII (revenue), Part IX (functional expenses), and Part X (balance
+      sheet) staging views for 990 filers, and 990-EZ Part II/III staging
+      columns for EZ filers. One row per (ein, tax_year, form_type).
+    config:
+      tags:
+        - form990
+        - financial
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        description: IRS Employer Identification Number (9 digits, no dashes).
+        data_tests: [not_null]
+      - name: organization_name
+        description: Legal name of the filing organization.
+      - name: doing_business_as_name
+        description: Trade or DBA name, if different from the legal name.
+      - name: tax_year
+        description: Calendar or fiscal tax year the return covers.
+        data_tests: [not_null]
+      - name: tax_period_begin
+        description: First day of the tax period covered by this return.
+      - name: tax_period_end
+        description: Last day of the tax period covered by this return.
+      - name: return_type_cd
+        description: IRS return type code.
+      - name: return_version
+        description: IRS XML schema version used to file this return.
+      - name: form_type
+        description: Normalized form type — '990' or '990EZ'.
+        data_tests:
+          - accepted_values:
+              values: ['990', '990EZ']
+      - name: filer_state
+        description: US state or territory where the organization is registered.
+      - name: amended_return_ind
+        description: True if this is an amended return.
+      - name: schedule_a_present
+        description: True if Schedule A was attached.
+      - name: schedule_b_present
+        description: True if Schedule B was attached.
+      - name: schedule_c_present
+        description: True if Schedule C was attached.
+      - name: schedule_d_present
+        description: True if Schedule D was attached.
+      - name: schedule_e_present
+        description: True if Schedule E (Schools) was attached.
+      - name: schedule_f_present
+        description: True if Schedule F was attached.
+      - name: schedule_g_present
+        description: True if Schedule G was attached.
+      - name: schedule_h_present
+        description: True if Schedule H (Hospitals) was attached.
+      - name: schedule_i_present
+        description: True if Schedule I was attached.
+      - name: schedule_j_present
+        description: True if Schedule J was attached.
+      - name: schedule_k_present
+        description: True if Schedule K was attached.
+      - name: schedule_l_present
+        description: True if Schedule L was attached.
+      - name: schedule_m_present
+        description: True if Schedule M was attached.
+      - name: schedule_n_present
+        description: True if Schedule N (Liquidation, Termination, or Dissolution) was attached.
+      - name: schedule_o_present
+        description: True if Schedule O was attached.
+      - name: schedule_r_present
+        description: True if Schedule R was attached.
+      - name: hfhi_partner_id
+        description: HFHI internal partner identifier. NULL if not an HFHI affiliate.
+      - name: hfhi_account_name
+        description: HFHI CRM account name. Reserved for future integration — currently NULL.
+      - name: affiliate_name
+        description: Organization name from the HFHI affiliate reference list.
+      - name: affiliate_city
+        description: City from the HFHI affiliate reference list. Currently NULL.
+      - name: affiliate_state
+        description: State or province from the HFHI affiliate reference list.
+      - name: is_hfhi_affiliate
+        description: True if the filing EIN matches an HFHI affiliate.
+      - name: cy_contributions_grants_amt
+        description: Current year contributions, gifts, and grants (Part I line 8).
+      - name: cy_program_service_revenue_amt
+        description: Current year program service revenue (Part I line 9).
+      - name: cy_investment_income_amt
+        description: Current year investment income (Part I line 10).
+      - name: cy_other_revenue_amt
+        description: Current year other revenue (Part I line 11).
+      - name: cy_total_revenue_amt
+        description: Current year total revenue (Part I line 12).
+      - name: cy_grants_and_similar_paid_amt
+        description: Current year grants and similar amounts paid (Part I line 13).
+      - name: cy_benefits_paid_to_members_amt
+        description: Current year benefits paid to members (Part I line 14).
+      - name: cy_salaries_comp_emp_bnft_paid_amt
+        description: Current year salaries, compensation, and employee benefits (Part I line 15).
+      - name: cy_total_prof_fndrsng_expns_amt
+        description: Current year professional fundraising expenses (Part I line 16a).
+      - name: cy_total_fundraising_expense_amt
+        description: Current year total fundraising expenses (Part I line 16b).
+      - name: cy_other_expenses_amt
+        description: Current year other expenses (Part I line 17).
+      - name: cy_total_expenses_amt
+        description: Current year total expenses (Part I line 18).
+      - name: cy_revenues_less_expenses_amt
+        description: Current year net income or loss (Part I line 19).
+      - name: government_grants_amt
+        description: Government grants included in total contributions (Part VIII line 1e).
+      - name: total_contributions_amt
+        description: Total contributions and grants received (Part VIII line 1h).
+      - name: total_program_service_revenue_amt
+        description: Total program service revenue (Part VIII line 2g).
+      - name: investment_income_amt
+        description: Investment income including interest, dividends, and rents (Part VIII line 3).
+      - name: net_rental_income_loss_amt
+        description: Net rental income or loss from real property (Part VIII line 6d).
+      - name: net_gain_loss_sale_of_assets_amt
+        description: Net gain or loss from sale of non-inventory assets (Part VIII line 7d).
+      - name: net_income_fundraising_events_amt
+        description: Net income or loss from fundraising events (Part VIII line 8c).
+      - name: net_income_gaming_amt
+        description: Net income or loss from gaming activities (Part VIII line 9c).
+      - name: total_revenue_column_amt
+        description: Total revenue per Part VIII column A — cross-check against Part I line 12.
+      - name: total_functional_expenses_total_amt
+        description: Total functional expenses across all functions (Part IX line 25 column A).
+      - name: total_functional_expenses_prog_amt
+        description: Total program service expenses (Part IX line 25 column B).
+      - name: total_functional_expenses_mg_amt
+        description: Total management and general expenses (Part IX line 25 column C).
+      - name: total_functional_expenses_fr_amt
+        description: Total fundraising expenses (Part IX line 25 column D).
+      - name: cash_non_interest_bearing_eoy_amt
+        description: Cash and non-interest-bearing accounts at end of year (Part X line 1).
+      - name: savings_and_temp_cash_eoy_amt
+        description: Savings and temporary cash investments at end of year (Part X line 2).
+      - name: pledges_and_grants_receivable_eoy_amt
+        description: Pledges and grants receivable at end of year (Part X line 3).
+      - name: accounts_receivable_eoy_amt
+        description: Accounts receivable net of allowances at end of year (Part X line 4).
+      - name: receivables_from_officers_eoy_amt
+        description: Receivables from officers, directors, and key employees at end of year (Part X line 5).
+      - name: rcvbl_from_disqualified_prsn_eoy_amt
+        description: Receivables from disqualified persons at end of year (Part X line 6).
+      - name: oth_notes_loans_receivable_eoy_amt
+        description: Other notes and loans receivable at end of year (Part X line 7).
+      - name: inventories_sale_or_use_eoy_amt
+        description: Inventories for sale or use at end of year (Part X line 8).
+      - name: prepaid_expenses_deferred_eoy_amt
+        description: Prepaid expenses and deferred charges at end of year (Part X line 9).
+      - name: land_bldg_equip_net_eoy_amt
+        description: Land, buildings, and equipment net of depreciation at end of year (Part X line 10c).
+      - name: investments_pub_traded_sec_eoy_amt
+        description: Investments in publicly traded securities at end of year (Part X line 11).
+      - name: investments_other_securities_eoy_amt
+        description: Investments in other securities at end of year (Part X line 12).
+      - name: investments_program_related_eoy_amt
+        description: Program-related investments at end of year (Part X line 13).
+      - name: intangible_assets_eoy_amt
+        description: Intangible assets at end of year (Part X line 14).
+      - name: other_assets_total_eoy_amt
+        description: Other assets total at end of year (Part X line 15).
+      - name: part10_total_assets_eoy_amt
+        description: Total assets at end of year from Part X line 16 — detail cross-check for enr_affiliate_filing.total_assets_eoy_amt.
+      - name: accounts_payable_accrued_eoy_amt
+        description: Accounts payable and accrued expenses at end of year (Part X line 17).
+      - name: grants_payable_eoy_amt
+        description: Grants payable at end of year (Part X line 18).
+      - name: deferred_revenue_eoy_amt
+        description: Deferred revenue at end of year (Part X line 19).
+      - name: tax_exempt_bond_liab_eoy_amt
+        description: Tax-exempt bond liabilities at end of year (Part X line 20).
+      - name: escrow_account_liab_eoy_amt
+        description: Escrow or custodial account liabilities at end of year (Part X line 21).
+      - name: loans_from_officers_eoy_amt
+        description: Loans and payables to officers, directors, and key employees at end of year (Part X line 22).
+      - name: mortg_notes_secured_eoy_amt
+        description: Mortgages and notes payable secured by real property at end of year (Part X line 23).
+      - name: unsecured_notes_loans_eoy_amt
+        description: Unsecured notes and loans payable at end of year (Part X line 24).
+      - name: other_liabilities_eoy_amt
+        description: Other liabilities at end of year (Part X line 25).
+      - name: part10_total_liabilities_eoy_amt
+        description: Total liabilities at end of year from Part X line 26 — detail cross-check for enr_affiliate_filing.total_liabilities_eoy_amt.
+      - name: net_assets_no_donor_rest_eoy_amt
+        description: Net assets without donor restrictions at end of year (Part X line 27).
+      - name: net_assets_donor_rest_eoy_amt
+        description: Net assets with donor restrictions at end of year (Part X line 28).
+      - name: cap_stk_tr_prin_current_funds_eoy_amt
+        description: Capital stock, trust principal, or current funds at end of year (Part X line 29).
+      - name: paid_in_cap_surplus_eoy_amt
+        description: Paid-in or capital surplus at end of year (Part X line 30).
+      - name: retained_earnings_eoy_amt
+        description: Retained earnings, endowment, accumulated income, or other funds at end of year (Part X line 31).
+      - name: total_net_assets_fund_balance_eoy_amt
+        description: Total net assets or fund balances at end of year (Part X line 32).
+      - name: total_liab_net_assets_eoy_amt
+        description: Total liabilities and net assets or fund balances at end of year (Part X line 33) — should equal total_assets.
+      - name: _source_file
+        description: Path of the source XML file in the UC Volume.
+      - name: _bronze_ingested_at
+        description: Timestamp when this record was loaded into the bronze layer.
+      - name: _run_id
+        description: Pipeline run ID for lineage tracing.
+      - name: _bronze_schema_version
+        description: Schema version tag of the bronze record at ingestion time.
+      - name: _silver_processed_at
+        description: Timestamp when this record was last written or merged into the silver layer.
+        data_tests: [not_null]
+
+  - name: enr_affiliate_officer
+    description: >
+      Per-officer rows from Form 990 Part VII Section A. Joined to
+      int_filing_dedup to keep only the winning bronze row's officers,
+      and LEFT JOINed to master_affiliates.
+    config:
+      tags:
+        - form990
+        - pii
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: internal
+        pii: true
+        pii_columns:
+          - person_nm
+          - title_txt
+          - reportable_comp_from_org_amt
+          - reportable_comp_from_rltd_org_amt
+          - other_compensation_amt
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        description: IRS Employer Identification Number of the filing organization.
+        data_tests: [not_null]
+      - name: organization_name
+        description: Legal name of the filing organization as reported on the return.
+      - name: affiliate_name
+        description: Organization name from the HFHI affiliate reference list.
+      - name: tax_year
+        description: Tax year the return covers.
+        data_tests: [not_null]
+      - name: tax_period_end
+        description: Last day of the tax period — used to date officer tenure.
+      - name: form_type
+        description: Normalized form type — always '990' for officer data.
+      - name: person_nm
+        description: Individual officer's legal name as reported on the return. PII.
+        config:
+          meta:
+            pii: true
+            classification: personal_name
+      - name: business_name
+        description: Entity name for institutional trustees. Populated when the officer is an organization rather than an individual.
+      - name: officer_name
+        description: Display name — coalesce of person_nm and business_name. Use this for reporting.
+      - name: title_txt
+        description: Officer's title or role (e.g. Executive Director, Treasurer). PII.
+        config:
+          meta:
+            pii: true
+            classification: job_title
+      - name: average_hours_per_week_rt
+        description: Average hours per week devoted to the organization as reported in Part VII.
+      - name: average_hours_per_week_related_org_rt
+        description: Average hours per week devoted to related organizations.
+      - name: individual_trustee_or_director_ind
+        description: True if the person is listed as an individual trustee or director.
+      - name: institutional_trustee_ind
+        description: True if the entry is an institutional (entity) trustee.
+      - name: officer_ind
+        description: True if the person holds an officer role.
+      - name: key_employee_ind
+        description: True if the person is classified as a key employee.
+      - name: highest_compensated_employee_ind
+        description: True if the person is one of the five highest compensated employees.
+      - name: former_ofcr_director_trustee_ind
+        description: True if the person is a former officer, director, or trustee.
+      - name: reportable_comp_from_org_amt
+        description: W-2 or 1099-MISC compensation from this organization (Part VII column D). PII.
+        config:
+          meta:
+            pii: true
+            classification: compensation
+      - name: reportable_comp_from_rltd_org_amt
+        description: W-2 or 1099-MISC compensation from related organizations (Part VII column E). PII.
+        config:
+          meta:
+            pii: true
+            classification: compensation
+      - name: other_compensation_amt
+        description: Other compensation including deferred and non-taxable benefits (Part VII column F). PII.
+        config:
+          meta:
+            pii: true
+            classification: compensation
+      - name: total_compensation_amt
+        description: Sum of reportable and other compensation across this and related organizations.
+      - name: officer_row_hash
+        description: xxhash64 fingerprint of key officer fields — used as the merge deduplication key.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI internal partner identifier. NULL if not an HFHI affiliate.
+      - name: hfhi_account_name
+        description: HFHI CRM account name. Reserved — currently NULL.
+      - name: affiliate_state
+        description: State or province from the HFHI affiliate reference list.
+      - name: is_hfhi_affiliate
+        description: True if the filing EIN matches an HFHI affiliate.
+      - name: _source_file
+        description: Path of the source XML file in the UC Volume.
+      - name: _bronze_ingested_at
+        description: Timestamp when this record was loaded into the bronze layer.
+      - name: _run_id
+        description: Pipeline run ID for lineage tracing.
+      - name: _bronze_schema_version
+        description: Schema version tag of the bronze record at ingestion time.
+      - name: _silver_processed_at
+        description: Timestamp when this record was last written or merged into the silver layer.
+        data_tests: [not_null]
+
+  - name: enr_affiliate_schedule_a
+    description: >
+      Schedule A public charity status and 5-year public-support test results.
+      One row per 990 filing. Joined through int_filing_dedup and master_affiliates.
+    config:
+      tags:
+        - form990
+        - schedule
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        description: IRS Employer Identification Number of the filing organization.
+        data_tests: [not_null]
+      - name: organization_name
+        description: Legal name of the filing organization as reported on the return.
+      - name: affiliate_name
+        description: Organization name from the HFHI affiliate reference list.
+      - name: tax_year
+        description: Tax year the return covers.
+        data_tests: [not_null]
+      - name: tax_period_end
+        description: Last day of the tax period.
+      - name: form_type
+        description: Normalized form type — always '990' for Schedule A data.
+      - name: has_schedule_a
+        description: True if Schedule A was present in the filing XML.
+      - name: org_type_school_ind
+        description: True if the organization is a school described in section 170(b)(1)(A)(ii).
+      - name: org_type_hospital_ind
+        description: True if the organization is a hospital described in section 170(b)(1)(A)(iii).
+      - name: org_type_agri_research_ind
+        description: True if the organization supports an agricultural research organization under section 170(b)(1)(A)(ix).
+      - name: org_type_public_170_ind
+        description: True if the organization is publicly supported under section 170(b)(1)(A)(vi) (Part II support test).
+      - name: org_type_public_509_ind
+        description: True if the organization is publicly supported under section 509(a)(2) (Part III support test).
+      - name: part2_public_support_cy_amt
+        description: Public support received in the current year used in the Part II 5-year test.
+      - name: part2_total_support_cy_amt
+        description: Total support received in the current year used in the Part II 5-year test.
+      - name: part2_public_support_pct
+        description: Public support percentage for the current computation year (Part II line 14).
+      - name: part2_public_support_pct_prior
+        description: Public support percentage for the prior computation year (Part II line 15).
+      - name: part3_public_support_cy_amt
+        description: Public support in the current year used in the Part III 5-year test.
+      - name: part3_total_support_cy_amt
+        description: Total support in the current year used in the Part III 5-year test.
+      - name: part3_public_support_pct
+        description: Public support percentage for the current computation year (Part III line 15).
+      - name: part3_public_support_pct_prior
+        description: Public support percentage for the prior computation year (Part III line 16).
+      - name: hfhi_partner_id
+        description: HFHI internal partner identifier. NULL if not an HFHI affiliate.
+      - name: hfhi_account_name
+        description: HFHI CRM account name. Reserved — currently NULL.
+      - name: affiliate_state
+        description: State or province from the HFHI affiliate reference list.
+      - name: is_hfhi_affiliate
+        description: True if the filing EIN matches an HFHI affiliate.
+      - name: _source_file
+        description: Path of the source XML file in the UC Volume.
+      - name: _bronze_ingested_at
+        description: Timestamp when this record was loaded into the bronze layer.
+      - name: _run_id
+        description: Pipeline run ID for lineage tracing.
+      - name: _bronze_schema_version
+        description: Schema version tag of the bronze record at ingestion time.
+      - name: _silver_processed_at
+        description: Timestamp when this record was last written or merged into the silver layer.
+        data_tests: [not_null]
+
+  - name: enr_affiliate_schedule_r
+    description: >
+      Schedule R related organizations (Parts I-V unioned). One row per related
+      entity per filing. Joined through int_filing_dedup and master_affiliates.
+    config:
+      tags:
+        - form990
+        - schedule
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        description: IRS Employer Identification Number of the filing organization.
+        data_tests: [not_null]
+      - name: organization_name
+        description: Legal name of the filing organization as reported on the return.
+      - name: affiliate_name
+        description: Organization name from the HFHI affiliate reference list.
+      - name: tax_year
+        description: Tax year the return covers.
+        data_tests: [not_null]
+      - name: tax_period_end
+        description: Last day of the tax period.
+      - name: form_type
+        description: Normalized form type — always '990' for Schedule R data.
+      - name: schedule_r_part
+        description: Schedule R section this row came from (e.g. 'II - Related Tax-Exempt Organizations').
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - 'I - Disregarded Entities'
+                - 'II - Related Tax-Exempt Organizations'
+                - 'III - Related Taxable Partnerships'
+                - 'IV - Related Taxable Corporations/Trusts'
+                - 'V - Transactions with Related Organizations'
+      - name: related_entity_name
+        description: Name of the related organization or entity as reported on Schedule R.
+      - name: related_entity_ein
+        description: EIN of the related entity. May be NULL if the entity is foreign or unlisted.
+      - name: primary_activity_txt
+        description: Description of the related entity's primary activity.
+      - name: legal_domicile_state_cd
+        description: US state code where the related entity is legally domiciled.
+      - name: legal_domicile_foreign_country_cd
+        description: Country code if the related entity is domiciled outside the US.
+      - name: address_line1_txt
+        description: Street address of the related entity.
+      - name: city_nm
+        description: City of the related entity.
+      - name: zip_cd
+        description: ZIP or postal code of the related entity.
+      - name: total_income_amt
+        description: Total income of the related entity for the tax year (Parts I-IV).
+      - name: end_of_year_assets_amt
+        description: Total assets of the related entity at end of year (Parts I-IV).
+      - name: direct_controlling_entity_cd
+        description: Name or code of the entity that directly controls this related entity.
+      - name: exempt_code_section_cd
+        description: IRC section under which the related entity is exempt (Part II only).
+      - name: public_charity_status_cd
+        description: Public charity classification of the related entity (Part II only).
+      - name: predominant_income_cd
+        description: Predominant income type for the related partnership (Part III only).
+      - name: share_of_total_income_amt
+        description: Filing organization's share of the related entity's total income (Parts III-IV).
+      - name: share_of_eoy_assets_amt
+        description: Filing organization's share of the related entity's end-of-year assets (Parts III-IV).
+      - name: percentage_ownership
+        description: Filing organization's ownership percentage of the related entity (Parts III-IV).
+      - name: entity_type_cd
+        description: Type of related entity (e.g. Corporation, Trust, Partnership).
+      - name: transaction_type_cd
+        description: Type of transaction with the related organization (Part V only, e.g. a, b, c).
+      - name: transaction_amount
+        description: Dollar amount of the transaction with the related organization (Part V only).
+      - name: schedule_r_row_hash
+        description: xxhash64 fingerprint of key Schedule R fields — used as the merge deduplication key.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI internal partner identifier. NULL if not an HFHI affiliate.
+      - name: hfhi_account_name
+        description: HFHI CRM account name. Reserved — currently NULL.
+      - name: affiliate_state
+        description: State or province from the HFHI affiliate reference list.
+      - name: is_hfhi_affiliate
+        description: True if the filing EIN matches an HFHI affiliate.
+      - name: _source_file
+        description: Path of the source XML file in the UC Volume.
+      - name: _bronze_ingested_at
+        description: Timestamp when this record was loaded into the bronze layer.
+      - name: _run_id
+        description: Pipeline run ID for lineage tracing.
+      - name: _bronze_schema_version
+        description: Schema version tag of the bronze record at ingestion time.
+      - name: _silver_processed_at
+        description: Timestamp when this record was last written or merged into the silver layer.
+        data_tests: [not_null]

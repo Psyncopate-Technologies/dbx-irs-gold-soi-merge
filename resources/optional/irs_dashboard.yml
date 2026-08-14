@@ -1,0 +1,13 @@
+resources:
+  dashboards:
+    hfhi_financial_overview:
+      display_name: "HFHI Affiliate Financial Overview"
+      # Path is relative to this file; the JSON lives under dashboards/ at the bundle root.
+      file_path: ../../dashboards/HFHI Affiliate Financial Overview.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      embed_credentials: false
+      # permissions:
+      #   - level: CAN_MANAGE
+      #     group_name: lab-02
+      #   - level: CAN_MANAGE
+      #     group_name: dms

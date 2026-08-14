@@ -1,0 +1,125 @@
+# Databricks Asset Bundle — HFHI IRS 990 Pipeline
+#
+# Naming convention:  hfhi_irs (org=hfhi, project=irs)
+# Catalog pattern:    hfhi_irs_{env}
+# Environment boundary: the Databricks workspace itself — job names carry NO
+#   environment suffix.  A job named irs_bronze_filing_ingest_daily in the prod
+#   workspace IS the prod job.
+#
+# Deploy commands:
+#   databricks bundle deploy --target lab
+#   databricks bundle deploy --target stage
+#   databricks bundle deploy --target prod
+#
+# Run ad-hoc:
+#   databricks bundle run irs_bronze_filing_ingest_daily --target lab
+#   databricks bundle run irs_silver_filing_transform_daily --target lab
+#   databricks bundle run irs_gold_filing_transform_daily --target lab
+
+bundle:
+  name: hfhi_irs
+
+# ── Variables ──────────────────────────────────────────────────────────────────
+# All variables are resolved per-target below.
+# Override on the CLI with:
+#   databricks bundle deploy --target lab --var="catalog=hfhi_irs990_explore"
+variables:
+  catalog:
+    default: unset-run-deploy-config-sh
+    description: >
+      Unity Catalog name for this deploy environment (e.g. hfhi_irs_stage).
+      Must be supplied at deploy time by deploy_config.sh via --var.
+  config_path:
+    default: unset-run-deploy-config-sh
+    description: >
+      Absolute UC Volume path to config.yaml, read by all three bronze pipeline tasks.
+      Must be supplied at deploy time by deploy_config.sh via --var.
+      This file must be uploaded to the Volume BEFORE the job runs —
+      it is NOT deployed by DAB (it is runtime config, not source code).
+  alert_email:
+    default: ops@example.com
+    description: >
+      Primary email address for all pipeline notifications.
+      Source of truth: util/config.yaml → alert_email.
+      Injected automatically by deploy_config.sh — keep in sync and redeploy via
+      deploy_config.sh whenever alert_email changes in util/config.yaml.
+  bronze_max_duration_seconds:
+    default: 5400
+    description: >
+      Maximum allowed bronze job run duration in seconds (default: 5400 = 90 min).
+      Source of truth: util/config.yaml → bronze_max_duration_seconds.
+      Injected automatically by deploy_config.sh — keep in sync and redeploy via
+      deploy_config.sh whenever the threshold changes in util/config.yaml.
+  silver_max_duration_seconds:
+    default: 900
+    description: >
+      Maximum allowed silver job run duration in seconds (default: 900 = 15 min).
+      Source of truth: util/config.yaml → silver_max_duration_seconds.
+      Injected automatically by deploy_config.sh — keep in sync and redeploy via
+      deploy_config.sh whenever the threshold changes in util/config.yaml.
+  gold_max_duration_seconds:
+    default: 900
+    description: >
+      Maximum allowed gold job run duration in seconds (default: 900 = 15 min).
+      Source of truth: util/config.yaml → gold_max_duration_seconds.
+      Injected automatically by deploy_config.sh — keep in sync and redeploy via
+      deploy_config.sh whenever the threshold changes in util/config.yaml.
+  warehouse_id:
+    default: unset-run-deploy-config-sh
+    description: >
+      SQL warehouse ID for dbt tasks (silver, gold) and the AI/BI dashboard.
+      Resolved automatically at deploy time by deploy_config.sh by querying
+      the "Serverless Starter Warehouse" in the target workspace.
+      Must be supplied at deploy time by deploy_config.sh via --var.
+
+# ── Targets ───────────────────────────────────────────────────────────────────
+# Each target configures the Databricks workspace URL.
+# catalog and config_path are injected at deploy time by deploy_config.sh (--var flags).
+# alert_email and duration thresholds are also injected by deploy_config.sh from util/config.yaml.
+# For local dev: run 'databricks auth login', then use deploy_config.sh [target].
+#
+# explore  — free-form sandbox; not a deploy target for this bundle.
+# lab      — development environment (equivalent to dev). DEFAULT.
+targets:
+  lab:
+    default: true
+    workspace:
+      host: https://adb-7405606310159148.8.azuredatabricks.net
+    variables:
+      alert_email: dmaheswari@psyncopate.com # util/config.yaml → alert_email
+      bronze_max_duration_seconds: 5400 # util/config.yaml → bronze_max_duration_seconds
+      silver_max_duration_seconds: 900 # util/config.yaml → silver_max_duration_seconds
+      gold_max_duration_seconds: 900 # util/config.yaml → gold_max_duration_seconds
+
+  # stage:
+  #   # TODO: set the stage workspace URL. Without a host here the CLI falls back to
+  #   # the [DEFAULT] profile, which can silently target the wrong workspace.
+  #   # workspace:
+  #   #   host: https://<stage-workspace>.azuredatabricks.net
+  #   variables:
+  #     alert_email: ops@example.com # util/config.yaml → alert_email
+  #     bronze_max_duration_seconds: 5400 # util/config.yaml → bronze_max_duration_seconds
+  #     silver_max_duration_seconds: 900 # util/config.yaml → silver_max_duration_seconds
+  #     gold_max_duration_seconds: 900 # util/config.yaml → gold_max_duration_seconds
+
+  # prod:
+  #   # TODO: set the prod workspace URL. Without a host here the CLI falls back to
+  #   # the [DEFAULT] profile, which can silently target the wrong workspace.
+  #   # workspace:
+  #   #   host: https://<prod-workspace>.azuredatabricks.net
+  #   variables:
+  #     alert_email: ops@example.com # util/config.yaml → alert_email
+  #     bronze_max_duration_seconds: 5400 # util/config.yaml → bronze_max_duration_seconds
+  #     silver_max_duration_seconds: 900 # util/config.yaml → silver_max_duration_seconds
+  #     gold_max_duration_seconds: 900 # util/config.yaml → gold_max_duration_seconds
+
+# ── Resource files ─────────────────────────────────────────────────────────────
+# Each file under resources/ defines one or more DAB resources (jobs, dashboards, etc.).
+# DAB merges all included files into a single deployment plan.
+#
+# Dashboard JSON source files (.lvdash.json) live under dashboards/ at the bundle root.
+# They are referenced by file_path in resources/irs_dashboard.yml and are deployed
+# as Lakeview dashboards when 'databricks bundle deploy' runs.
+include:
+  - resources/*.yml
+  - resources/optional/*.yml # optional/ is for resources that are not yet ready for all environments (e.g. stage/prod)

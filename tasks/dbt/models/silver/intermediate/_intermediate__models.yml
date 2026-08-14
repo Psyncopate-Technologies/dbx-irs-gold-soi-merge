@@ -1,0 +1,167 @@
+version: 2
+
+models:
+  - name: int_filing_dedup
+    description: >
+      Dedup picker. One winning row per (ein, tax_year) selected from
+      the union of stg_form990_filing and stg_form990ez_filing.
+      Two-stage selection: (1) within each form type, the most recently amended
+      filing wins (is_amended DESC, _return_timestamp DESC, _bronze_ingested_at DESC);
+      (2) across form types for the same year, a 990 always supersedes a 990EZ —
+      covering the edge case where an affiliate filed 990EZ, cancelled it, and
+      filed a full 990 instead.
+    config:
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        source_system: 'IRS e-filing bulk data'
+    columns:
+      - name: ein
+        data_tests: [not_null]
+      - name: tax_year
+        data_tests: [not_null]
+      - name: form_type
+        data_tests: [not_null]
+      - name: _source_file
+        data_tests: [not_null]
+
+unit_tests:
+
+  - name: dedup_picks_amendment_over_original
+    description: >
+      Amendment must win over the original even when the original has a later
+      _return_timestamp and later _bronze_ingested_at. is_amended DESC sorts first.
+    model: int_filing_dedup
+    given:
+      - input: ref('stg_form990_filing')
+        rows:
+          - {ein: '123456789', tax_year: 2022, form_type: '990',
+             amended_return_ind: false, _return_timestamp: '2023-09-01 00:00:00',
+             _bronze_ingested_at: '2024-01-02 00:00:00', _source_file: 'original.xml',
+             _run_id: 'r1', _bronze_schema_version: 'v1'}
+          - {ein: '123456789', tax_year: 2022, form_type: '990',
+             amended_return_ind: true,  _return_timestamp: '2023-03-01 00:00:00',
+             _bronze_ingested_at: '2024-01-01 00:00:00', _source_file: 'amendment.xml',
+             _run_id: 'r2', _bronze_schema_version: 'v1'}
+      - input: ref('stg_form990ez_filing')
+        rows: []
+    expect:
+      rows:
+        - {ein: '123456789', tax_year: 2022, form_type: '990',
+           is_amended: true, _source_file: 'amendment.xml',
+           _return_timestamp: '2023-03-01 00:00:00',
+           _bronze_ingested_at: '2024-01-01 00:00:00',
+           _run_id: 'r2', _bronze_schema_version: 'v1'}
+
+  - name: dedup_picks_latest_return_timestamp_among_amendments
+    description: >
+      When multiple amended rows exist for the same filing, _return_timestamp DESC
+      picks the most recently filed version. _bronze_ingested_at is identical across
+      all rows so only _return_timestamp decides the winner.
+    model: int_filing_dedup
+    given:
+      - input: ref('stg_form990_filing')
+        rows:
+          - {ein: '123456789', tax_year: 2022, form_type: '990',
+             amended_return_ind: true, _return_timestamp: '2023-03-01 00:00:00',
+             _bronze_ingested_at: '2024-01-01 00:00:00', _source_file: 'amend_v1.xml',
+             _run_id: 'r1', _bronze_schema_version: 'v1'}
+          - {ein: '123456789', tax_year: 2022, form_type: '990',
+             amended_return_ind: true, _return_timestamp: '2023-09-01 00:00:00',
+             _bronze_ingested_at: '2024-01-01 00:00:00', _source_file: 'amend_v2.xml',
+             _run_id: 'r1', _bronze_schema_version: 'v1'}
+          - {ein: '123456789', tax_year: 2022, form_type: '990',
+             amended_return_ind: true, _return_timestamp: '2023-12-01 00:00:00',
+             _bronze_ingested_at: '2024-01-01 00:00:00', _source_file: 'amend_v3.xml',
+             _run_id: 'r1', _bronze_schema_version: 'v1'}
+      - input: ref('stg_form990ez_filing')
+        rows: []
+    expect:
+      rows:
+        - {ein: '123456789', tax_year: 2022, form_type: '990',
+           is_amended: true, _source_file: 'amend_v3.xml',
+           _return_timestamp: '2023-12-01 00:00:00',
+           _bronze_ingested_at: '2024-01-01 00:00:00',
+           _run_id: 'r1', _bronze_schema_version: 'v1'}
+
+  - name: dedup_falls_back_to_bronze_ingested_at_when_return_ts_null
+    description: >
+      When _return_timestamp is null on all rows (older bronze records ingested
+      before ReturnTs was extracted), _bronze_ingested_at DESC breaks the tie.
+      The row ingested latest wins.
+    model: int_filing_dedup
+    given:
+      - input: ref('stg_form990_filing')
+        rows:
+          - {ein: '987654321', tax_year: 2021, form_type: '990',
+             amended_return_ind: true, _return_timestamp: null,
+             _bronze_ingested_at: '2024-01-01 00:00:00', _source_file: 'amend_earlier.xml',
+             _run_id: 'r1', _bronze_schema_version: 'v1'}
+          - {ein: '987654321', tax_year: 2021, form_type: '990',
+             amended_return_ind: true, _return_timestamp: null,
+             _bronze_ingested_at: '2024-06-01 00:00:00', _source_file: 'amend_later.xml',
+             _run_id: 'r2', _bronze_schema_version: 'v1'}
+      - input: ref('stg_form990ez_filing')
+        rows: []
+    expect:
+      rows:
+        - {ein: '987654321', tax_year: 2021, form_type: '990',
+           is_amended: true, _source_file: 'amend_later.xml',
+           _return_timestamp: null,
+           _bronze_ingested_at: '2024-06-01 00:00:00',
+           _run_id: 'r2', _bronze_schema_version: 'v1'}
+
+  - name: dedup_990_supersedes_990ez_when_990_has_later_date
+    description: >
+      When a 990 and a 990EZ both exist for the same (ein, tax_year), the 990
+      must win even if the 990EZ has an earlier return_timestamp. This covers
+      the typical cancel-and-refile sequence where the 990 is filed after the EZ.
+    model: int_filing_dedup
+    given:
+      - input: ref('stg_form990_filing')
+        rows:
+          - {ein: '111222333', tax_year: 2022, form_type: '990',
+             amended_return_ind: false, _return_timestamp: '2023-09-01 00:00:00',
+             _bronze_ingested_at: '2024-01-02 00:00:00', _source_file: 'full990.xml',
+             _run_id: 'r2', _bronze_schema_version: 'v1'}
+      - input: ref('stg_form990ez_filing')
+        rows:
+          - {ein: '111222333', tax_year: 2022, form_type: '990EZ',
+             amended_return_ind: false, _return_timestamp: '2023-03-01 00:00:00',
+             _bronze_ingested_at: '2024-01-01 00:00:00', _source_file: 'ez_original.xml',
+             _run_id: 'r1', _bronze_schema_version: 'v1'}
+    expect:
+      rows:
+        - {ein: '111222333', tax_year: 2022, form_type: '990',
+           is_amended: false, _source_file: 'full990.xml',
+           _return_timestamp: '2023-09-01 00:00:00',
+           _bronze_ingested_at: '2024-01-02 00:00:00',
+           _run_id: 'r2', _bronze_schema_version: 'v1'}
+
+  - name: dedup_990_supersedes_990ez_regardless_of_date_order
+    description: >
+      A 990 must win over a 990EZ for the same (ein, tax_year) even when the
+      990EZ has a later _return_timestamp than the 990. Form-type priority is
+      absolute — date order does not override it.
+    model: int_filing_dedup
+    given:
+      - input: ref('stg_form990_filing')
+        rows:
+          - {ein: '444555666', tax_year: 2021, form_type: '990',
+             amended_return_ind: false, _return_timestamp: '2022-02-01 00:00:00',
+             _bronze_ingested_at: '2024-01-01 00:00:00', _source_file: 'full990_early.xml',
+             _run_id: 'r1', _bronze_schema_version: 'v1'}
+      - input: ref('stg_form990ez_filing')
+        rows:
+          - {ein: '444555666', tax_year: 2021, form_type: '990EZ',
+             amended_return_ind: false, _return_timestamp: '2022-11-01 00:00:00',
+             _bronze_ingested_at: '2024-01-02 00:00:00', _source_file: 'ez_late.xml',
+             _run_id: 'r2', _bronze_schema_version: 'v1'}
+    expect:
+      rows:
+        - {ein: '444555666', tax_year: 2021, form_type: '990',
+           is_amended: false, _source_file: 'full990_early.xml',
+           _return_timestamp: '2022-02-01 00:00:00',
+           _bronze_ingested_at: '2024-01-01 00:00:00',
+           _run_id: 'r1', _bronze_schema_version: 'v1'}

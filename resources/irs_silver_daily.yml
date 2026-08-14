@@ -1,0 +1,74 @@
+resources:
+  jobs:
+    # DAB resource key = display name (naming convention § 15)
+    irs_silver_filing_transform_daily:
+      name: irs_silver_filing_transform_daily
+      description: >
+        Silver IRS 990 dbt pipeline — transforms bronze IRS 990/990-EZ raw tables
+        into silver-layer staging views, intermediate dedup tables, and enriched
+        affiliate reporting tables via dbt.
+        The on-run-start hook in dbt_project.yml refreshes bronze.hfhi_affiliate_data
+        from the EIN CSV before any models run.
+        Triggered automatically by the bronze pipeline when new data is loaded.
+        Can also be run manually: databricks bundle run irs_silver_filing_transform_daily --target <env>
+
+      max_concurrent_runs: 1
+
+      # permissions:
+      #   - level: CAN_MANAGE
+      #     group_name: lab-02
+      #   - level: CAN_MANAGE
+      #     group_name: dms
+
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+            dependencies:
+              - dbt-databricks>=1.8
+
+      email_notifications:
+        on_start:
+          - ${var.alert_email}   # primary; add more recipients inline — keep in sync with util/config.yaml → alert_emails
+        on_failure:
+          - ${var.alert_email}
+        on_duration_warning_threshold_exceeded:
+          - ${var.alert_email}
+
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: ${var.silver_max_duration_seconds}   # default 900 s = 15 min; set in util/config.yaml → silver_max_duration_minutes
+
+      tasks:
+        # ── Task: dbt run ───────────────────────────────────────────────────────
+        - task_key: silver_dbt_run
+          description: >
+            Execute dbt build — staging views, intermediate dedup, enriched tables.
+          max_retries: 0
+          environment_key: default
+          dbt_task:
+            warehouse_id: ${var.warehouse_id}
+            project_directory: ${workspace.file_path}/tasks/dbt
+            commands:
+              - dbt deps
+              - dbt build --exclude gold
+            schema: silver
+            catalog: ${var.catalog}
+
+        # ── Trigger gold ───────────────────────────────────────────────────────
+        # Uses spark_python_task + SDK run_now() instead of run_job_task so the
+        # trigger completes immediately — gold health is independent of silver.
+        - task_key: silver_irs_trigger_gold
+          description: >
+            Fire-and-forget trigger for the gold pipeline; completes as soon
+            as the gold job is queued, keeping silver health independent.
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/util/trigger_job.py
+            parameters:
+              - --job-id
+              - ${resources.jobs.irs_gold_filing_transform_daily.id}
+          depends_on:
+            - task_key: silver_dbt_run

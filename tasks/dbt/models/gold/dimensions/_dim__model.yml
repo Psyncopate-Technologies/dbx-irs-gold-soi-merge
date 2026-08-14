@@ -1,0 +1,226 @@
+version: 2
+
+models:
+  # ==========================================================================
+  # Dimensions
+  # ==========================================================================
+  
+  - name: dim_form_type
+    description: >
+      Reference dimension for IRS Form 990 vs Form 990-EZ. Two rows.
+      Carries gross receipts threshold bounds per the IRS eligibility rule
+      and indicator flags for which Parts of the return each form type
+      produces. Joinable from any fact via form_type. Synonyms: form,
+      return type.
+    
+    config:
+      tags:
+        - form990
+        - form990ez
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+
+    columns:
+      - name: form_type
+        description: >
+          IRS form code. Values: '990' (full Form 990) or '990EZ'
+          (short Form 990-EZ). Join key from facts. Synonyms: form, return form.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              values: ['990', '990EZ']
+
+      - name: form_type_label
+        description: >
+          Human-readable form name. Values: 'Form 990' or 'Form 990-EZ'.
+          Prefer this over form_type for dashboard display and NLQ answers.
+
+      - name: gross_receipts_min_amt
+        description: >
+          Lower bound (inclusive) of gross receipts for which this form may
+          be filed, in USD. For Form 990: $200,000. For Form 990-EZ: $0
+          (no IRS minimum — small organizations may voluntarily file 990-EZ
+          instead of 990-N for grantmaker visibility).
+
+      - name: gross_receipts_max_amt
+        description: >
+          Upper bound (inclusive) of gross receipts for which this form
+          may be filed, in USD. For Form 990: NULL (no upper limit). For
+          Form 990-EZ: $199,999 (integer-dollar equivalent of the IRS
+          rule "less than $200,000").
+
+      - name: has_part_viii_ind
+        description: >
+          TRUE if this form produces Part VIII (Statement of Revenue) detail.
+          TRUE for 990, FALSE for 990-EZ. Use to gate revenue-detail queries.
+
+      - name: has_part_ix_ind
+        description: >
+          TRUE if this form produces Part IX (Statement of Functional Expenses)
+          detail. TRUE for 990, FALSE for 990-EZ. Use to gate functional-
+          expense queries.
+
+      - name: has_part_x_ind
+        description: >
+          TRUE if this form produces Part X (Balance Sheet) detail.
+          TRUE for 990, FALSE for 990-EZ. Use to gate balance-sheet queries.
+
+      - name: has_schedule_a_ind
+        description: >
+          TRUE if this form carries Schedule A (Public Charity Status and
+          Public Support). TRUE for 990, FALSE for 990-EZ.
+
+      - name: _gold_processed_at
+        description: >
+          Timestamp when this row was materialized into Gold. Audit field;
+          not for analytical use.
+
+  # ==========================================================================
+  - name: dim_date
+    description: >
+      Static tax-year-grain date dimension covering 2000-2100. Does NOT
+      track is_latest_year or in_5yr_window — those are computed inline
+      in each rpt_* model from MAX(tax_year) on fact_filing to reflect the
+      live data window. No tax_year_start/_end columns because actual
+      fiscal periods vary per affiliate (those live on enr_affiliate_filing).
+      Synonyms: year, tax year, fiscal year (with caveat above).
+
+    config:
+      tags:
+        - form990
+        - form990ez
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+
+    columns:
+      - name: tax_year
+        description: >
+          Tax year as a 4-digit integer (e.g., 2023). Matches the IRS
+          "Tax Year" on the filing. Synonyms: year, filing year.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: prior_tax_year
+        description: >
+          tax_year minus 1. Convenience field for YoY join logic.
+
+      - name: _gold_processed_at
+        description: >
+          Timestamp when this row was materialized into Gold. Audit field.
+
+  # ==========================================================================
+  - name: dim_affiliate
+    description: >
+      Conformed affiliate dimension. One row per EIN observed across all
+      filings, full-outer-joined to the HFHI affiliate seed
+      (bronze.hfhi_affiliate_data, refreshed from EIN_for_Affiliates.csv
+      in UC Volume by the on-run-start hook). Currently SCD Type 1
+      (overwrite). valid_from / valid_to / is_current_ind columns are
+      forward-compatibility placeholders for a future Type 2 upgrade.
+      Joinable from any fact via affiliate_key (xxhash64 of EIN).
+      Synonyms: affiliate, chapter, partner, organization, org.
+
+    config:
+      tags:
+        - form990
+        - form990ez
+      meta:
+        owner: data-engineering
+        domain: irs_filings
+        data_classification: public
+        contains_financial_data: true
+        source_system: 'IRS e-filing bulk data'
+
+    columns:
+      - name: affiliate_key
+        description: >
+          Stable surrogate key, xxhash64(EIN). Use for joins from facts —
+          never join on EIN directly in analytical queries. Type 1 today,
+          so the key is stable across runs.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: ein
+        description: >
+          Employer Identification Number (9 digits, IRS tax ID).
+          Unique per organization. Natural key. Format: stripped digits
+          only, no dashes.
+        tests:
+          - not_null
+          - unique
+
+      - name: is_hfhi_affiliate
+        description: >
+          TRUE if this EIN appears in the HFHI master affiliate list (994
+          affiliates as of 2026). FALSE for any non-HFHI organization that
+          appears only in filings (rare — typically related entities from
+          Schedule R). Always filter is_hfhi_affiliate = TRUE for HFHI-
+          scoped dashboards.
+        tests:
+          - not_null
+
+      - name: hfhi_partner_id
+        description: >
+          HFHI-internal partner identifier from the seed. NULL for non-
+          affiliates. Synonyms: partner ID, chapter ID.
+
+      - name: hfhi_account_name
+        description: >
+          Official HFHI account name from the seed. NULL for non-affiliates.
+          Authoritative name for HFHI-internal reporting.
+
+      - name: affiliate_name
+        description: >
+          Display name. Coalesces hfhi_account_name (preferred) with the
+          IRS organization_name from the latest filing. Used as the
+          dashboard label. Synonyms: name, organization name, chapter name.
+
+      - name: affiliate_state
+        description: >
+          2-letter US state code. Coalesces seed preferred_state with the
+          IRS filer_state from the latest filing. Synonyms: state, region.
+      
+      - name: filer_organization_name
+        description: >
+           sourced from  enr_affiliate_filing. IRS filer_organization_name from latest filing.
+
+      - name: latest_filer_state
+        description: >
+           sourced from  enr_affiliate_filing. IRS filing_state from latest filing.
+
+      - name: latest_tax_year 
+        description: >
+           sourced from  enr_affiliate_filing. IRS tax_year from latest filing.
+
+      - name: valid_from
+        description: >
+          SCD Type 2 placeholder. Currently '1900-01-01' (Type 1 — all
+          history collapsed). Reserved for Phase 2 history tracking.
+
+      - name: valid_to
+        description: >
+          SCD Type 2 placeholder. Currently NULL (Type 1 — row is open).
+          Reserved for Phase 2.
+
+      - name: is_current_ind
+        description: >
+          SCD Type 2 placeholder. Currently always TRUE (Type 1).
+          Reserved for Phase 2. Even though always TRUE today, downstream
+          rpt_* and v_* code should filter on this to be forward-compatible.
+
+      - name: _gold_processed_at
+        description: >
+          Timestamp when this row was materialized into Gold. Audit field.
+
+   

@@ -1,0 +1,74 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: "Raw IRS 990 returns ingested by the bronze pipeline."
+    database: "{{ target.catalog }}"
+    schema: bronze
+    tables:
+      - name: form_990_raw
+        description: "Full Form 990 returns. One row per filing."
+        columns:
+          - name: ein
+            description: "Employer Identification Number."
+          - name: organization_name
+            description: "Filer name from ReturnHeader."
+          - name: tax_year
+            description: "Year portion of tax_period_end (partition key)."
+          - name: tax_period_begin
+            description: "TaxPeriodBeginDt from IRS XML."
+          - name: tax_period_end
+            description: "TaxPeriodEndDt from IRS XML."
+          - name: return_type_cd
+            description: "ReturnTypeCd (990, 990EZ, 990PF, etc.)."
+          - name: return_version
+            description: "returnVersion attribute from root <Return> element."
+          - name: is_amended
+            description: "True when AmendedReturnInd is present or return_type_cd ends in 'A'."
+          - name: filer_state
+            description: "StateAbbreviationCd (US) or CountryCd (foreign)."
+          - name: return_ts
+            description: "ReturnTs from ReturnHeader — filing timestamp as ISO string."
+          - name: return_data
+            description: "ReturnData element serialised as JSON."
+          - name: _source_file
+            description: "UC Volume path of the source XML file."
+          - name: _ingested_at
+            description: "Timestamp when record was written to bronze."
+          - name: _run_id
+            description: "Pipeline run identifier."
+          - name: _schema_version
+            description: "Bronze schema version tag."
+
+      - name: form_990ez_raw
+        description: "Form 990-EZ returns. One row per filing."
+        columns:
+          - name: ein
+          - name: organization_name
+          - name: tax_year
+          - name: tax_period_begin
+          - name: tax_period_end
+          - name: return_type_cd
+          - name: return_version
+          - name: is_amended
+          - name: filer_state
+          - name: return_ts
+            description: "ReturnTs from ReturnHeader — filing timestamp as ISO string."
+          - name: return_data
+            description: "ReturnData element serialised as JSON."
+          - name: _source_file
+          - name: _ingested_at
+          - name: _run_id
+          - name: _schema_version
+
+      - name: hfhi_affiliate_data
+        description: "Static reference data for HFHI affiliates, loaded from EIN_for_Affiliates.csv."
+        columns:
+          - name: ein_raw
+            description: "EIN with hyphens as published by IRS."
+          - name: hfhi_partner_id
+          - name: entity_communication_name
+          - name: preferred_state
+          - name: affiliate_type
+          - name: website
+          - name: form_type

@@ -1,0 +1,111 @@
+name: 'hfhi_irs990'
+version: '1.0.0'
+config-version: 2
+
+profile: 'hfhi_irs990'
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths:  ["seeds"]
+test-paths:  ["tests"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+on-run-end:
+  - "DROP TABLE IF EXISTS `{{ target.catalog }}`.bronze.hfhi_affiliate_data"
+
+on-run-start:
+  - |
+    CREATE OR REPLACE TABLE `{{ target.catalog }}`.bronze.hfhi_affiliate_data
+    USING DELTA AS
+    SELECT
+        `Employer Identification Number (EIN)` AS ein_raw,
+        `HFHI Partner ID`                      AS hfhi_partner_id,
+        `Entity Communication Name`            AS entity_communication_name,
+        `Preferred State/Province`             AS preferred_state,
+        `Type`                                 AS affiliate_type,
+        `Website`                              AS website,
+        `Form Type`                            AS form_type
+    FROM read_files(
+        '/Volumes/{{ target.catalog }}/bronze/irs_config/EIN_for_Affiliates.csv',
+        format      => 'csv',
+        header      => 'true',
+        inferSchema => 'true'
+    )
+
+seeds:
+  hfhi_irs990:
+    +schema: gold
+    +tags:
+      - seed
+
+models:
+  +persist_docs:
+    relation: true
+    columns: true
+  hfhi_irs990:
+    silver:
+      staging:
+        +materialized: view
+        +schema: silver
+        +tags:
+          - silver
+          - staging
+          - irs
+
+      intermediate:
+        +materialized: table
+        +schema: silver
+        +tags:
+          - silver
+          - intermediate
+          - irs
+        +tblproperties:
+          quality: 'silver'
+        +post-hook:
+          - "ALTER TABLE {{ this }} SET TAGS ('layer' = 'silver', 'domain' = 'irs', 'quality' = 'silver')"
+
+      enriched:
+        +materialized: table
+        +schema: silver
+        +tags:
+          - silver
+          - enriched
+          - irs
+        +tblproperties:
+          quality: 'silver'
+        +post-hook:
+          - "ALTER TABLE {{ this }} SET TAGS ('layer' = 'silver', 'domain' = 'irs', 'quality' = 'silver')"
+
+    gold:
+      +materialized: table
+      +schema: gold
+      +tags:
+        - gold
+        - irs
+      +persist_docs:
+        relation: true                        # push model description as table COMMENT
+        columns: true                         # push column descriptions as column COMMENTs
+      +tblproperties:
+        quality: 'gold'
+      +post-hook:
+        - "ALTER TABLE {{ this }} SET TAGS ('layer'='gold', 'domain'='irs', 'quality'='gold')"
+      dimensions:
+        +tags:
+          - dim
+
+      facts:
+        +tags:
+          - fact
+
+      marts:
+        +materialized: view
+        +tags:
+          - marts
+
+      reports:
+        +tags:
+          - rpt

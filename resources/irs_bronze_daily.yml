@@ -1,0 +1,160 @@
+resources:
+  jobs:
+    # DAB resource key = display name (naming convention § 15)
+    irs_bronze_filing_ingest_daily:
+      name: irs_bronze_filing_ingest_daily
+      description: >
+        Bronze IRS 990 pipeline — scrapes the IRS bulk-data page, filters
+        extracted XMLs by affiliate EIN list, and loads parsed returns into
+        bronze Delta tables.  Tasks execute sequentially:
+          bronze_irs_ingest → bronze_irs_filter → bronze_irs_parser
+            → bronze_irs_check_pending_silver → bronze_irs_gate_pending_silver → bronze_irs_trigger_silver.
+        Silver trigger is skipped when no lineage records have bronze_status=BRONZE_COMPLETE
+        and silver_status=NULL.
+        Manual trigger only — run via: databricks bundle run irs_bronze_irs_daily --target <env>
+
+      max_concurrent_runs: 1
+
+      # permissions:
+      #   - level: CAN_MANAGE
+      #     group_name: lab-02
+      #   - level: CAN_MANAGE
+      #     group_name: dms
+
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+            dependencies:
+              - pyyaml>=6.0
+              - zipfile-deflate64
+
+      schedule:
+        quartz_cron_expression: "0 0 6 ? * MON,WED,FRI"  # 06:00 EST Mon/Wed/Fri
+        timezone_id: "America/New_York"
+        pause_status: PAUSED
+
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}   # primary; add more recipients inline — keep in sync with util/config.yaml → alert_emails
+        on_duration_warning_threshold_exceeded:
+          - ${var.alert_email}
+
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: ${var.bronze_max_duration_seconds}   # default 5400 s = 90 min; set in util/config.yaml → bronze_max_duration_minutes
+
+      tasks:
+        # ── Task 1: Ingest ──────────────────────────────────────────────────────
+        # Scrapes the IRS bulk-data page for matching years, downloads new or
+        # changed ZIP files to memory, extracts XMLs as JSONL batches into the
+        # irs_inbound UC Volume, and updates the audit.manifest Delta table.
+        #
+        # ${workspace.file_path} resolves to the bundle's deployed files root in
+        # the Databricks workspace.  Because python_file is an absolute workspace
+        # path, __file__ inside the script points to tasks/bronze/, so
+        # sys.path.insert(0, _script_dir) correctly finds util_irs_manifest.py
+        # (deployed to the same directory by DAB).
+        - task_key: bronze_irs_ingest
+          description: >
+            Scrape IRS bulk data, download changed ZIPs to memory, extract XMLs
+            as JSONL batches to irs_inbound Volume, update audit.manifest.
+          max_retries: 1
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/bronze_irs_ingest.py
+            parameters:
+              - --config-path
+              - ${var.config_path}
+
+        # ── Task 2: Filter ──────────────────────────────────────────────────────
+        # Reads JSONL batches from irs_inbound, matches XMLs by EIN against the
+        # affiliate CSV (loaded from the irs_config Volume), writes matched XML
+        # files to the irs_output Volume, appends lineage rows to audit.lineage,
+        # and updates audit.missing_ein for EINs with no IRS match.
+        - task_key: bronze_irs_filter
+          description: >
+            Match extracted XMLs by EIN against affiliate list, write matched
+            XML files to irs_output Volume, record lineage in audit.lineage.
+          depends_on:
+            - task_key: bronze_irs_ingest
+          max_retries: 0
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/bronze_irs_filter.py
+            parameters:
+              - --config-path
+              - ${var.config_path}
+
+        # ── Task 3: Parser ──────────────────────────────────────────────────────
+        # Queries audit.lineage for PENDING records, reads the corresponding
+        # filtered XML files, parses them via mapInPandas (distributed across
+        # workers), applies Data Quality checks, writes bad records to the
+        # irs_quarantine Volume, and MERGE-writes good records to:
+        #   `{catalog}`.bronze.form_990_raw    — IRS 990 returns
+        #   `{catalog}`.bronze.form_990ez_raw  — IRS 990-EZ returns
+        # Both tables are partitioned by tax_year.  MERGE uses file_hash as the
+        # idempotency key — safe to re-run on backfill.
+        - task_key: bronze_irs_parser
+          description: >
+            Parse PENDING filtered XMLs, apply DQ checks, quarantine bad records,
+            MERGE into `{catalog}`.bronze.form_990_raw and form_990ez_raw.
+          depends_on:
+            - task_key: bronze_irs_filter
+          max_retries: 0
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/bronze_irs_loader.py
+            parameters:
+              - --config-path
+              - ${var.config_path}
+
+        # ── Task 4: Check pending silver ───────────────────────────────────────
+        # Queries audit.lineage for records where bronze_status = BRONZE_COMPLETE
+        # and silver_status IS NULL.  Sets task value "pending_silver" true/false
+        # so the downstream condition gate can skip the silver trigger when there
+        # is nothing new for silver to process.
+        - task_key: bronze_irs_check_pending_silver
+          description: >
+            Query lineage for BRONZE_COMPLETE records not yet processed by silver;
+            set pending_silver task value to gate the silver trigger.
+          depends_on:
+            - task_key: bronze_irs_parser
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/check_pending_silver.py
+            parameters:
+              - --config-path
+              - ${var.config_path}
+
+        # ── Task 5: Gate ───────────────────────────────────────────────────────
+        # Skip trigger_silver when bronze_irs_check_pending_silver found nothing to process.
+        - task_key: bronze_irs_gate_pending_silver
+          description: >
+            Skip silver trigger if no lineage records are pending silver processing.
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.bronze_irs_check_pending_silver.values.pending_silver}}"
+            right: "true"
+          depends_on:
+            - task_key: bronze_irs_check_pending_silver
+
+        # ── Task 6: Trigger silver ──────────────────────────────────────────────
+        # Only fires when bronze_irs_gate_pending_silver evaluates to true.
+        # Uses spark_python_task + SDK run_now() instead of run_job_task so the
+        # trigger completes immediately — silver health is independent of bronze.
+        - task_key: bronze_irs_trigger_silver
+          description: >
+            Fire-and-forget trigger for the silver pipeline; completes as soon
+            as the silver job is queued, keeping bronze health independent.
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/util/trigger_job.py
+            parameters:
+              - --job-id
+              - ${resources.jobs.irs_silver_filing_transform_daily.id}
+          depends_on:
+            - task_key: bronze_irs_gate_pending_silver
+              outcome: "true"

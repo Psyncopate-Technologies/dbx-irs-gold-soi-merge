@@ -1,0 +1,81 @@
+# IRS 990 Pipeline Configuration
+# Upload to: /Volumes/{catalog}/bronze/irs_config/config.yaml
+# {catalog} is substituted by deploy_config.sh at deploy time (e.g. hfhi_irs_lab).
+# All three jobs (ingest, filter, loader) read from this single file.
+
+# ── Unity Catalog ────────────────────────────────────────────────────────────
+catalog: "{catalog}"
+bronze_schema: bronze
+audit_schema: audit
+
+# ── UC Volume paths ──────────────────────────────────────────────────────────
+raw_xml_path: "/Volumes/{catalog}/bronze/irs_inbound"
+filtered_xml_path: "/Volumes/{catalog}/bronze/irs_output"
+ein_csv_path: "/Volumes/{catalog}/bronze/irs_config/EIN_for_Affiliates.csv"
+
+# ── Bronze-layer Delta table names (fully qualified) ──────────────────────────────────────
+manifest_table: "{catalog}.audit.manifest"
+lineage_table: "{catalog}.audit.lineage"
+missing_eins_table: "{catalog}.audit.missing_ein"
+pipeline_run_table: "{catalog}.audit.pipeline_run"
+bronze_table_990: form_990_raw
+bronze_table_990ez: form_990ez_raw
+bad_records_path: "/Volumes/{catalog}/bronze/irs_quarantine"
+
+# ── Ingest settings ──────────────────────────────────────────────────────────
+irs_url: https://www.irs.gov/charities-non-profits/form-990-series-downloads
+user_agent: "HFHI-IRS-Pipeline/1.0 (contact: ops@example.com)"
+alert_email: ops@example.com
+max_retries: 3
+retry_interval_minutes: 5
+retry_backoff_base_seconds: 30
+retry_backoff_max_seconds: 600
+# Minimum seconds to wait between ZIP download requests to stay under the IRS
+# throttling threshold.  0 = no artificial delay (current default — no evidence
+# of throttling observed).  Raise if HTTP 429 / connection resets appear in logs.
+request_delay_seconds: 0
+lookback_years: 5
+amendment_lookback_years: 4
+batch_size: 5000
+
+# mode controls which years are scanned:
+#   incremental – scans current year back through amendment_lookback_years (normal weekly run)
+#   backfill    – if years is set, targets those exact fiscal years only; ingest downloads
+#                 only those year zips, filter matches EINs from those zips, and the loader
+#                 re-processes any previously quarantined tax_year_out_of_range records and
+#                 resets all BRONZE_COMPLETE rows for those years to PENDING before loading;
+#                 if years is blank, scans current year back through lookback_years (full reload)
+#   manual      – uses the explicit years list below; bypasses the tax-year filter in the loader
+mode: backfill
+
+# years: comma-separated FISCAL years whose returns you want in bronze.
+#   Required when mode is 'manual'.
+#   For 'backfill' with explicit years: only zips for those exact years are downloaded and
+#   filtered. The loader accepts only those tax_year values; records outside this set are
+#   quarantined as tax_year_out_of_range. On re-run, the loader automatically recovers those
+#   quarantined records from irs_quarantine and re-processes them.
+#   Non-contiguous years are fully supported: years: "2018,2021,2024"
+#   Ignored when mode is 'incremental'.
+years: "2020,2021,2022,2023,2024"
+
+
+# ── Job duration thresholds ───────────────────────────────────────────────────
+# An email alert is sent when a job run exceeds these limits.
+# deploy.sh reads these values and passes them to 'databricks bundle deploy' as
+# --var flags so that this file is the single source of truth.
+bronze_max_duration_seconds: 5400 # 90 min
+silver_max_duration_seconds: 900 # 15 min
+gold_max_duration_seconds: 900 # 15 min
+
+# ── Filter settings ───────────────────────────────────────────────────────────
+ein_column: "Employer Identification Number (EIN)"
+# Comma-separated ReturnTypeCd values to exclude from filtering.
+exclude_return_types: "990PF,990T" # Example: "990PF,990T"
+
+# ── Schema versioning ─────────────────────────────────────────────────────────
+# Bump these when the bronze table schema changes to track which version a row was written with.
+schema_version_990: f990-bronze-v1
+schema_version_990ez: f990ez-bronze-v1
+
+# ── Parser settings ───────────────────────────────────────────────────────────
+# run_id:   # Leave blank for auto-generation

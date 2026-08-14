@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "source_host": "https://adb-7405609171736968.8.azuredatabricks.net",
+    "source_space_id": "01f16019e8c41a23913a55332e18fa6f",
+    "note": "Review 'definition.warehouse_id' before deploying \u2014 it is workspace-specific. If catalog/schema names differ, edit the serialized_space file.",
+    "target_space_id": "01f160522477186fa2b61e1d59c7af02"
+  },
+  "definition": {
+    "title": "HFHI Nonprofit Affiliate Financial Analytics",
+    "description": "This space provides financial, operational, and governance insights for HFHI affiliates based on IRS Form 990 filings, supporting performance benchmarking and trend analysis at both local and national levels.\n\n**Capabilities:**\n- Analyze total revenue, expenses, net revenue, government grants, and functional expense composition for each affiliate and compare performance against state and national peers.\n- Track year-over-year changes and trends across key metrics, including operating margin, program expense ratios, asset/liability health, and officer compensation.\n- Assess IRS Form and Schedule coverage, public support tests, and affiliate classification to understand compliance and charity status.\n- Drill down to individual officer compensation details and evaluate data quality for governance transparency.\n- Identify affiliates in top deciles by revenue or expense, supporting prioritization and resource allocation.\n\n**Limitations:**\n- Does not provide transaction-level detail or qualitative program outcomes beyond IRS filings.\n- Government grant amounts are not available for 990-EZ filers.\n- Officer compensation is limited to IRS-reported disclosures; broader HR or non-IRS data is not included.\n- Public support metrics are unavailable where Schedule A parts are not filed.",
+    "warehouse_id": "{warehouse_id}",
+    "etag": "080de639543deb7127bf8f02506d2dd8e61b9c578630dc70994ed5e8a6ba21fa",
+    "serialized_space_file": "space.serialized.json"
+  }
+}

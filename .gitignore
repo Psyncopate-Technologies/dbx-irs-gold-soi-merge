@@ -1,0 +1,27 @@
+# ── Databricks Asset Bundle ───────────────────────────────────────────────────
+# Per-target deployment state (terraform state, sync snapshots). Machine-local.
+.databricks/
+
+# ── dbt ───────────────────────────────────────────────────────────────────────
+# Compiled SQL, run artifacts, installed packages and logs — all regenerated
+# by `dbt deps` / `dbt build`.
+tasks/dbt/target/
+tasks/dbt/dbt_packages/
+tasks/dbt/logs/
+
+# ── Editor / OS ───────────────────────────────────────────────────────────────
+.DS_Store
+.vscode/
+.idea/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── Local scratch ─────────────────────────────────────────────────────────────
+# Ad-hoc backups taken while editing; never meant to be tracked.
+*.bak
+*.bak[0-9]
+*.bak.mergeplan

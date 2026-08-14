@@ -1,0 +1,66 @@
+resources:
+  jobs:
+    irs_bronze_filing_test_on_demand:
+      name: irs_bronze_filing_test_on_demand
+      description: >
+        IRS 990 pipeline test suite — runs pytest against Python pipeline scripts.
+        A non-zero exit code from any task fails the job.
+        Manual trigger only: databricks bundle run irs_bronze_filing_test_on_demand --target <env>
+
+      max_concurrent_runs: 1
+
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+            dependencies:
+              - pyyaml>=6.0
+              - pytest>=7.0
+              - zipfile-deflate64
+
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
+
+      tasks:
+        # Each test file's __main__ block calls pytest.main() so the Spark task
+        # exit code mirrors the pytest result — non-zero = test failure.
+        # All tasks run independently (no depends_on); all four must pass.
+        - task_key: test_bronze_irs_ingest
+          description: >
+            pytest suite for tasks/bronze/bronze_irs_ingest.py:
+            HTML link parsing, year-filter modes, zip extraction, SHA-256,
+            JSONL batching, backup, and HEAD-based change detection.
+          max_retries: 0
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/tests/test_bronze_irs_ingest.py
+
+        - task_key: test_bronze_irs_filter
+          description: >
+            pytest suite for tasks/bronze/bronze_irs_filter.py:
+            EIN normalisation, form-type mapping, affiliate CSV loading,
+            manifest zip selection, and Spark EIN-match / hash-dedup logic.
+          max_retries: 0
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/tests/test_bronze_irs_filter.py
+
+        - task_key: test_bronze_irs_loader
+          description: >
+            pytest suite for tasks/bronze/bronze_irs_loader.py:
+            XML parsing helpers, header-field extraction, _parse_xml (990 and
+            990EZ), Data Quality splits (hard vs soft DQ), and raw-zip cleanup.
+          max_retries: 0
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/tests/test_bronze_irs_loader.py
+
+        - task_key: test_check_pending_silver
+          description: >
+            pytest suite for tasks/bronze/check_pending_silver.py:
+            gate logic, config loading, error handling.
+          max_retries: 0
+          environment_key: default
+          spark_python_task:
+            python_file: ${workspace.file_path}/tasks/bronze/tests/test_check_pending_silver.py

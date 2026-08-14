@@ -1,0 +1,989 @@
+version: 2
+
+models:
+  # ==========================================================================
+  # Facts tables
+  #  Every Gold model carries _gold_processed_at and (where applicable) the
+  #  passthrough audit trailer (_source_file, _bronze_ingested_at, _run_id,
+  # _bronze_schema_version, _silver_processed_at) inherited from Silver.
+  # ==========================================================================
+  
+  # ==========================================================================
+  # fact_filing
+  # ==========================================================================
+  - name: fact_filing
+    description: >
+      Spine fact — one row per (ein * tax_year * form_type). Carries Part I
+      summary + Part VIII revenue headlines + Part IX functional expense
+      totals + Part X balance-sheet EOY line-level detail + 16 schedule
+      presence indicators. Source of truth for every rpt_* dashboard.
+      Synonyms: filings, returns, 990 filings, annual returns.
+    config:
+      tags: ['spine']
+    columns:
+
+      # --- Identity ---------------------------------------------------------
+      - name: affiliate_key
+        description: >
+          Conformed surrogate key joining to dim_affiliate. xxhash64(EIN).
+          Stable across runs. Use this — not EIN — for affiliate joins
+          from analytics queries.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_affiliate')
+              field: affiliate_key
+
+      - name: ein
+        description: >
+          Employer Identification Number (9 digits, no dashes). IRS tax ID;
+          unique per organization. Natural key component for the grain.
+          Synonyms: tax ID, EIN, federal tax ID.
+        tests:
+          - not_null
+
+      - name: tax_year
+        description: >
+          Tax year of the filing (4-digit integer, e.g., 2023). Note that
+          the affiliate's fiscal year may not align with the calendar year —
+          actual fiscal period dates live on tax_period_begin_dt /
+          tax_period_end_dt. Synonyms: year, filing year, fiscal year.
+        tests:
+          - not_null
+
+      - name: form_type
+        description: >
+          IRS form code filed in this year. Values: '990' (full Form 990)
+          or '990EZ' (short Form 990-EZ). Joins to dim_form_type.
+        tests:
+          - accepted_values:
+              values: ['990', '990EZ']
+
+      # --- Enrichment passthrough ------------------------------------------
+      - name: is_hfhi_affiliate
+        description: >
+          TRUE if this filing's EIN appears in the HFHI master affiliate
+          list (994 affiliates as of 2026). FALSE for related entities or
+          non-HFHI organizations that appear only in Schedule R.
+          Always filter is_hfhi_affiliate = TRUE for HFHI-scoped reports.
+
+      - name: hfhi_partner_id
+        description: >
+          HFHI-internal partner identifier from the affiliate seed. NULL
+          for non-affiliates. Synonyms: partner ID, chapter ID, HFHI ID.
+
+      - name: hfhi_account_name
+        description: >
+          Official HFHI account name from the seed. NULL for non-affiliates.
+          Authoritative name for HFHI-internal reporting.
+
+      - name: affiliate_name
+        description: >
+          Display name for the affiliate. Coalesces hfhi_account_name
+          (preferred) with the IRS organization_name from the latest filing.
+          Use as the primary dashboard label. Synonyms: name, organization
+          name, chapter name, affiliate.
+
+      - name: affiliate_state
+        description: >
+          2-letter US state code. Coalesces seed preferred_state with the
+          IRS filer_state. Synonyms: state, region, US state.
+
+      # --- Period -----------------------------------------------------------
+      - name: tax_period_begin_dt
+        description: >
+          Start date of the affiliate's fiscal year covered by this filing.
+          Varies per affiliate (some use calendar year, some June-end, etc.).
+          Format: DATE.
+
+      - name: tax_period_end_dt
+        description: >
+          End date of the affiliate's fiscal year covered by this filing.
+          Format: DATE.
+      
+      - name: total_employee_cnt
+        description: >
+          Total number of individuals employed by the organization in the
+          calendar year. Form 990 Part I Line 5. Integer count.
+          990 ONLY — NULL for 990-EZ filers (the abbreviated IRS form
+          does not capture employee count). Queries filtering on this
+          column will silently exclude 990-EZ filers; use `form_type = '990'`
+          as an explicit filter to make scope clear. Synonyms: employees,
+          headcount, staff count, number of employees.
+          
+      # --- Part I Summary rollups ------------------------------------------
+      - name: contributions_amt
+        description: >
+          Contributions and grants received, USD. Form 990 Part I Line 8
+          (or 990-EZ Line 1). Includes private donations, foundation grants,
+          and government grants. Synonyms: donations, gifts.
+
+      - name: program_service_revenue_amt
+        description: >
+          Program service revenue, USD. Form 990 Part I Line 9 (990-EZ Line 2).
+          Revenue from charging fees for the org's primary mission services
+          (e.g., home sales for Habitat affiliates).
+
+      - name: investment_income_amt
+        description: >
+          Investment income, USD. Form 990 Part I Line 10 (990-EZ Line 4).
+          Interest, dividends, royalties from investments.
+
+      - name: other_revenue_amt
+        description: >
+          Other revenue not classified above, USD. Form 990 Part I Line 11
+          (990-EZ Line 8). Includes special events, rental income, etc.
+
+      - name: total_revenue_amt
+        description: >
+          Total revenue for the tax year, USD. Form 990 Part I Line 12
+          (990-EZ Line 9). Sum of contributions + program service + investment
+          + other. Headline KPI. Synonyms: revenue, gross revenue, income,
+          total income.
+
+      - name: grants_paid_amt
+        description: >
+          Grants and similar amounts paid by the organization, USD. Part I
+          Line 13 (990-EZ Line 10). Typically grants TO other organizations
+          or individuals served by the mission.
+
+      - name: benefits_to_members_amt
+        description: >
+          Benefits paid to or for members, USD. Part I Line 14 (990-EZ Line 11).
+          Usually 0 for HFHI affiliates (not membership organizations).
+
+      - name: salaries_and_wages_amt
+        description: >
+          Salaries, other compensation, and employee benefits, USD. Part I
+          Line 15 (990-EZ Line 12). Total compensation cost.
+
+      - name: prof_fundraising_fees_amt
+        description: >
+          Professional fundraising fees, USD. Part I Line 16a. 990 only —
+          NULL for 990-EZ filers.
+
+      - name: total_fundraising_expenses_amt
+        description: >
+          Total fundraising expenses, USD. Part I Line 16b. 990 only —
+          NULL for 990-EZ filers. Useful for computing fundraising efficiency.
+
+      - name: other_expenses_amt
+        description: >
+          Other expenses not classified above, USD. Part I Line 17 (990-EZ
+          Line 16).
+
+      - name: total_expenses_amt
+        description: >
+          Total expenses for the tax year, USD. Part I Line 18 (990-EZ Line 17).
+          Sum of grants + benefits + salaries + fundraising + other.
+          Headline KPI. Synonyms: expenses, costs, expenditures, total costs.
+
+      - name: revenues_less_expenses_amt
+        description: >
+          Net revenue (revenue minus expenses), USD. Part I Line 19 (990-EZ
+          Line 18). Positive = surplus, negative = deficit. Synonyms: net
+          income, surplus, deficit, net revenue, bottom line.
+
+      # --- 16 Schedule presence indicators ----------------------------------
+      - name: sched_a_present_ind
+        description: >
+          TRUE if Schedule A (Public Charity Status and Public Support) is
+          attached to this filing. Required for 501(c)(3) public charities
+          on Form 990. Synonyms: schedule A, public charity status.
+
+      - name: sched_b_present_ind
+        description: >
+          TRUE if Schedule B (Schedule of Contributors) is attached.
+          Required if the org received $5,000+ from any single contributor.
+
+      - name: sched_c_present_ind
+        description: >
+          TRUE if Schedule C (Political Campaign and Lobbying Activities)
+          is attached.
+
+      - name: sched_d_present_ind
+        description: >
+          TRUE if Schedule D (Supplemental Financial Statements) is attached.
+          Used for orgs with donor-advised funds, conservation easements,
+          art collections, endowments, etc.
+
+      - name: sched_e_present_ind
+        description: >
+          TRUE if Schedule E (Schools) is attached. For private schools.
+
+      - name: sched_f_present_ind
+        description: >
+          TRUE if Schedule F (Statement of Activities Outside the US) is
+          attached. Required if org had activities/grants outside US.
+
+      - name: sched_g_present_ind
+        description: >
+          TRUE if Schedule G (Supplemental Information Regarding Fundraising
+          or Gaming Activities) is attached.
+
+      - name: sched_h_present_ind
+        description: >
+          TRUE if Schedule H (Hospitals) is attached. For tax-exempt hospitals.
+
+      - name: sched_i_present_ind
+        description: >
+          TRUE if Schedule I (Grants and Other Assistance to Organizations,
+          Governments, and Individuals in the US) is attached.
+
+      - name: sched_j_present_ind
+        description: >
+          TRUE if Schedule J (Compensation Information) is attached.
+          Required for orgs with highly compensated employees.
+
+      - name: sched_k_present_ind
+        description: >
+          TRUE if Schedule K (Supplemental Information on Tax-Exempt Bonds)
+          is attached.
+
+      - name: sched_l_present_ind
+        description: >
+          TRUE if Schedule L (Transactions With Interested Persons) is
+          attached. Reports related-party transactions.
+
+      - name: sched_m_present_ind
+        description: >
+          TRUE if Schedule M (Noncash Contributions) is attached.
+
+      - name: sched_n_present_ind
+        description: >
+          TRUE if Schedule N (Liquidation, Termination, Dissolution, or
+          Significant Disposition of Assets) is attached. Filed in the year
+          an org wound down.
+
+      - name: sched_o_present_ind
+        description: >
+          TRUE if Schedule O (Supplemental Information to Form 990 or 990-EZ)
+          is attached. Narrative supplemental info — almost always present.
+
+      - name: sched_r_present_ind
+        description: >
+          TRUE if Schedule R (Related Organizations and Unrelated Partnerships)
+          is attached. Reports parent/subsidiary/sibling entities.
+
+      # --- Part VIII revenue headlines (990 only) ---------------------------
+      - name: federated_campaigns_amt
+        description: >
+          Federated campaigns contributions, USD. Part VIII Line 1a.
+          990 only — NULL for 990-EZ.
+
+      - name: membership_dues_amt
+        description: >
+          Membership dues revenue, USD. Part VIII Line 1b. 990 only.
+
+      - name: fundraising_event_revenue_amt
+        description: >
+          Revenue from fundraising events, USD. Part VIII Line 1c. 990 only.
+
+      - name: related_orgs_contributions_amt
+        description: >
+          Contributions from related organizations, USD. Part VIII Line 1d.
+          990 only.
+
+      - name: government_grants_amt
+        description: >
+          Government grants received in the tax year, USD. Form 990 Part VIII
+          Line 1e. NOT available for 990-EZ filers (returns NULL).
+          Synonyms: federal grants, gov grants, public funding, government
+          funding, government contributions.
+
+      - name: all_other_contributions_amt
+        description: >
+          All other contributions, gifts, grants not classified above, USD.
+          Part VIII Line 1f. 990 only. Includes private donations.
+
+      - name: noncash_contributions_amt
+        description: >
+          Noncash contributions, USD. Part VIII Line 1g. 990 only.
+          In-kind donations of goods, property, etc.
+
+      - name: total_contributions_amt
+        description: >
+          Total contributions from Part VIII Line 1h, USD. 990 only.
+          Aggregates 1a-1g. Differs from Part I Line 8 contributions_amt
+          for some organizations due to inter-line reclassification.
+
+      # --- Part IX Functional Expense 4 totals (990 only) ------------------
+      - name: program_service_expenses_amt
+        description: >
+          Program service expenses, USD. Part IX Column B Line 25. 990 only.
+          Expenses directly related to the org's mission programs.
+          Synonyms: program expenses, mission expenses.
+
+      - name: management_general_expenses_amt
+        description: >
+          Management and general expenses, USD. Part IX Column C Line 25.
+          990 only. Administrative overhead. Synonyms: admin expenses, M&G.
+
+      - name: fundraising_expenses_amt
+        description: >
+          Fundraising expenses, USD. Part IX Column D Line 25. 990 only.
+          Costs of soliciting contributions.
+
+      - name: total_functional_expenses_amt
+        description: >
+          Total functional expenses, USD. Part IX Column A Line 25. 990 only.
+          Sum of program + management + fundraising. Should equal total_expenses_amt
+          from Part I — used for cross-validation.
+
+      # --- Part X Balance Sheet EOY (~30 cols) ------------------------------
+      - name: cash_eoy_amt
+        description: >
+          Cash, non-interest bearing, at end of year, USD. Part X Line 1
+          Column B. 990 only — Part X is not produced on 990-EZ.
+
+      - name: savings_temp_cash_eoy_amt
+        description: >
+          Savings and temporary cash investments at end of year, USD.
+          Part X Line 2 Column B. 990 only.
+
+      - name: pledges_grants_receivable_eoy_amt
+        description: >
+          Pledges and grants receivable (net) at end of year, USD.
+          Part X Line 3 Column B. 990 only.
+
+      - name: accounts_receivable_eoy_amt
+        description: >
+          Accounts receivable (net) at end of year, USD. Part X Line 4. 990 only.
+
+      - name: receivables_disqualified_eoy_amt
+        description: >
+          Loans and receivables from current/former officers, directors,
+          trustees, key employees, and highest compensated, USD.
+          Part X Line 5. 990 only.
+
+      - name: notes_loans_receivable_eoy_amt
+        description: >
+          Notes and loans receivable (net), USD. Part X Line 7. 990 only.
+
+      - name: inventories_eoy_amt
+        description: >
+          Inventories for sale or use, USD. Part X Line 8. 990 only.
+
+      - name: prepaid_expenses_eoy_amt
+        description: >
+          Prepaid expenses and deferred charges, USD. Part X Line 9. 990 only.
+
+      - name: land_buildings_equip_eoy_amt
+        description: >
+          Land, buildings, and equipment (net), USD. Part X Line 10c. 990 only.
+          Net of accumulated depreciation. Synonyms: fixed assets, PP&E.
+
+      - name: investments_publicly_traded_eoy_amt
+        description: >
+          Investments — publicly traded securities, USD. Part X Line 11. 990 only.
+
+      - name: investments_other_eoy_amt
+        description: >
+          Investments — other securities, USD. Part X Line 12. 990 only.
+
+      - name: investments_program_related_eoy_amt
+        description: >
+          Investments — program-related, USD. Part X Line 13. 990 only.
+
+      - name: intangible_assets_eoy_amt
+        description: >
+          Intangible assets, USD. Part X Line 14. 990 only.
+
+      - name: other_assets_eoy_amt
+        description: >
+          Other assets, USD. Part X Line 15. 990 only.
+
+      - name: total_assets_eoy_amt
+        description: >
+          Total assets at end of year, USD. Part X Line 16 Column B. 990 only.
+          Sum of all asset lines. Synonyms: total assets, assets.
+
+      - name: accounts_payable_eoy_amt
+        description: >
+          Accounts payable and accrued expenses, USD. Part X Line 17. 990 only.
+
+      - name: grants_payable_eoy_amt
+        description: >
+          Grants payable, USD. Part X Line 18. 990 only.
+
+      - name: deferred_revenue_eoy_amt
+        description: >
+          Deferred revenue, USD. Part X Line 19. 990 only.
+
+      - name: tax_exempt_bond_liab_eoy_amt
+        description: >
+          Tax-exempt bond liabilities, USD. Part X Line 20. 990 only.
+
+      - name: escrow_account_liab_eoy_amt
+        description: >
+          Escrow or custodial account liability, USD. Part X Line 21. 990 only.
+
+      - name: loans_officers_eoy_amt
+        description: >
+          Loans and other payables to current/former officers, directors,
+          trustees, key employees, USD. Part X Line 22. 990 only.
+
+      - name: secured_mortgages_eoy_amt
+        description: >
+          Secured mortgages and notes payable to unrelated third parties,
+          USD. Part X Line 23. 990 only.
+
+      - name: unsecured_notes_eoy_amt
+        description: >
+          Unsecured notes and loans payable to unrelated third parties,
+          USD. Part X Line 24. 990 only.
+
+      - name: other_liabilities_eoy_amt
+        description: >
+          Other liabilities, USD. Part X Line 25. 990 only.
+
+      - name: total_liabilities_eoy_amt
+        description: >
+          Total liabilities at end of year, USD. Part X Line 26 Column B. 990 only.
+          Synonyms: liabilities, debt.
+
+      - name: net_assets_without_restrictions_eoy_amt
+        description: >
+          Net assets without donor restrictions, USD. Part X Line 27. 990 only.
+          Formerly "unrestricted net assets" pre-2018 FASB reclassification.
+
+      - name: net_assets_with_restrictions_eoy_amt
+        description: >
+          Net assets with donor restrictions, USD. Part X Line 28. 990 only.
+          Formerly "temporarily/permanently restricted" pre-2018 FASB
+          reclassification.
+
+      - name: capital_stock_eoy_amt
+        description: >
+          Capital stock or trust principal, USD. Part X Line 29. 990 only.
+          Mostly 0 for non-stock entities.
+
+      - name: paid_in_surplus_eoy_amt
+        description: >
+          Paid-in or capital surplus, USD. Part X Line 30. 990 only.
+
+      - name: retained_earnings_eoy_amt
+        description: >
+          Retained earnings, endowment, accumulated income, USD. Part X
+          Line 31. 990 only.
+
+      - name: net_assets_eoy_amt
+        description: >
+          Total net assets at end of year, USD. Part X Line 33 Column B. 990 only.
+          Equals total_assets_eoy_amt − total_liabilities_eoy_amt. The bottom
+          line of the balance sheet. Synonyms: net assets, equity, net worth.
+
+      # --- Financial health indicator ratios (form-aware) --------------------
+      - name: program_expense_ratio
+        description: >
+          Program service expenses as a fraction of total expenses [0, 1].
+          990: Part IX L25B / Part I L18. 990-EZ: Part III L32 / Part I L17.
+          NULL when cy_total_expenses_amt = 0 or source field is missing.
+          Thresholds (per Melissa spec): Excellent ≥0.85, Good 0.65-0.84,
+          Needs Improvement <0.65.
+
+      - name: liabilities_to_assets_ratio
+        description: >
+          Total liabilities divided by total assets. Can exceed 1 for
+          over-leveraged orgs. 990: Part X L26 / Part X L16.
+          990-EZ: Part II L26 / Part II L25.
+          NULL when total assets = 0 or source field is missing.
+
+      # --- Audit trailer ----------------------------------------------------
+      - name: _source_file
+        description: >
+          The source XML file name this filing was parsed from. Audit field.
+
+      - name: _bronze_ingested_at
+        description: Timestamp when the raw XML was ingested into Bronze. Audit.
+
+      - name: _run_id
+        description: Pipeline run identifier for the build that produced this row. Audit.
+
+      - name: _bronze_schema_version
+        description: IRS XSD version of the source XML. Audit.
+
+      - name: _silver_processed_at
+        description: Timestamp when this row was last transformed in Silver. Audit.
+
+      - name: _gold_processed_at
+        description: Timestamp when this row was materialized into Gold. Audit.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - ein
+            - tax_year
+            - form_type
+
+  # ==========================================================================
+  # fact_filing_schedule_a_support
+  # ==========================================================================
+  - name: fact_filing_schedule_a_support
+    description: >
+      Schedule A public-charity-support metrics (Parts II & III). One row
+      per filing. Only present for Form 990 filers (Schedule A not produced
+      on 990-EZ). Used to verify public charity status under IRC 170(b)(1)(A)
+      or 509(a)(2). Synonyms: public support, charity status, Schedule A.
+    config:
+      tags: ['schedule_a']
+    columns:
+      - name: affiliate_key
+        description: Conformed key joining to dim_affiliate.
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_affiliate')
+              field: affiliate_key
+
+      - name: ein
+        description: EIN of the filing.
+        data_tests: [not_null]
+
+      - name: tax_year
+        description: Tax year of the filing.
+        data_tests: [not_null]
+
+      - name: form_type
+        description: "Always '990' (Schedule A is not produced on 990-EZ)."
+
+      - name: org_type_church_ind
+        description: "TRUE if org is a church or convention of churches — IRC 170(b)(1)(A)(i)."
+      - name: org_type_school_ind
+        description: "TRUE if org is a school — IRC 170(b)(1)(A)(ii)."
+      - name: org_type_hospital_ind
+        description: "TRUE if org is a hospital or medical research org — IRC 170(b)(1)(A)(iii)."
+      - name: org_type_agri_research_ind
+        description: "TRUE if org is an agricultural research org — IRC 170(b)(1)(A)(ix)."
+      - name: org_type_govt_unit_ind
+        description: "TRUE if org is a federal/state/local governmental unit — IRC 170(b)(1)(A)(v)."
+      - name: org_type_public_170_ind
+        description: "TRUE if org is publicly supported under IRC 170(b)(1)(A)(vi), including community trusts."
+      - name: org_type_public_509_ind
+        description: "TRUE if org is publicly supported under IRC 509(a)(2)."
+      - name: org_type_supporting_org_ind
+        description: "TRUE if org is a supporting organization — IRC 509(a)(3)."
+      - name: org_type_public_safety_ind
+        description: "TRUE if org tests for public safety — IRC 509(a)(4)."
+
+      - name: schedule_a_part
+        description: >
+          Which part of Schedule A this row represents. Values: 'II' (Support
+          Schedule for Orgs Described in 170(b)(1)(A)(iv) and (vi)) or
+          'III' (Support Schedule for Orgs Described in 509(a)(2)).
+          Indicates how the org establishes public charity status.
+
+      - name: reason_for_status_cd
+        description: >
+          Code indicating the org's public charity status reason
+          (e.g., '170(b)(1)(A)(vi)', '509(a)(2)'). Determines which support
+          test applies.
+
+      - name: public_support_total_amt
+        description: >
+          Total public support, USD. Sum of contributions from disinterested
+          parties over the 5-year computation period (or applicable period).
+
+      - name: public_support_pct
+        description: >
+          Public support percentage (computed). Decimal proportion
+          (0.50 = 50%). To maintain public charity status under 170(b)(1)(A)
+          must be >= 33.33%; under 509(a)(2) >= 33.33% with additional tests.
+
+      - name: investment_income_pct
+        description: >
+          Investment income as a percentage of total support. Decimal
+          proportion. Relevant for 509(a)(2) test (must be <=33.33%).
+
+      - name: normal_public_support_test_passed_ind
+        description: >
+          TRUE if the org passes the normal public support test (>=33.33%).
+
+      - name: facts_circumstances_test_passed_ind
+        description: >
+          TRUE if the org passes the 10% facts-and-circumstances test
+          (used when normal test is between 10% and 33.33%).
+       # --- Part II — 170(b)(1)(A)(vi) ------------
+      - name: part2_public_support_cy_amt
+        description: >
+          Current year total public support, USD. Part II computation —
+          contributions from disinterested parties over the 5-year window.
+          NULL if Part II not filed.
+
+      - name: part2_total_support_cy_amt
+        description: >
+          Current year total support (public + investment + other), USD.
+          Part II computation. Denominator for the public_support_pct.
+
+      - name: part2_public_support_pct
+        description: >
+          Public support percentage under 170(b)(1)(A)(vi) test, decimal * 100.
+          Must be ≥ 33.33% to maintain public charity status (or 10% under
+          facts-and-circumstances test). NULL if Part II not filed.
+
+      - name: part2_public_support_pct_prior
+        description: >
+          Prior year public support percentage under 170(b)(1)(A)(vi) test.
+          Useful for trend display.
+
+    # --- Part III — 509(a)(2) ------------------------------------
+      - name: part3_public_support_cy_amt
+        description: >
+          Current year public support, USD. Part III computation.
+          NULL if Part III not filed.
+
+      - name: part3_total_support_cy_amt
+        description: >
+          Current year total support, USD. Part III computation. Denominator
+          for the 509(a)(2) test percentage.
+
+      - name: part3_public_support_pct
+        description: >
+          Public support percentage under 509(a)(2) test, decimal × 100.
+          Must be ≥ 33.33% to maintain public charity status. Investment
+          income must also be ≤ 33.33%. NULL if Part III not filed.
+
+      - name: part3_public_support_pct_prior
+        description: >
+          Prior year public support percentage under 509(a)(2) test.
+      - name: _source_file
+        description: Source XML file name. Audit.
+      - name: _bronze_ingested_at
+        description: Bronze ingest timestamp. Audit.
+      - name: _run_id
+        description: Pipeline run ID. Audit.
+      - name: _bronze_schema_version
+        description: IRS XSD version. Audit.
+      - name: _silver_processed_at
+        description: Silver transform timestamp. Audit.
+      - name: _gold_processed_at
+        description: >
+          Timestamp when this row was materialized into Gold. Audit field.
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - ein
+            - tax_year
+            - form_type
+
+  # ==========================================================================
+  # fact_filing_officer_compensation
+  # ==========================================================================
+  - name: fact_filing_officer_compensation
+    description: >
+      Officer / key employee compensation fact, one row per (filing * officer).
+      Denormalizes enr_affiliate_officer. Part VII Section A data is publicly
+      disclosed under IRC §6104 — no PII gating applied per Phase 1 scope.
+      Synonyms: officers, leadership, board, executives, compensation.
+    config:
+      tags: ['officer']
+    columns:
+      - name: affiliate_key
+        description: Conformed key joining to dim_affiliate. xxhash64(EIN).
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_affiliate')
+              field: affiliate_key
+
+      - name: ein
+        description: EIN of the filing. Natural key component.
+        data_tests: [not_null]
+
+      - name: tax_year
+        description: Tax year of the filing (4-digit integer).
+        data_tests: [not_null]
+
+      - name: form_type
+        description: "'990' or '990EZ'. Officer detail available on both."
+
+      - name: officer_row_hash
+        description: >
+          Merge key carried from Silver. Unique per (filing, officer);
+          used for incremental change tracking and dedup. Not for analytical use.
+        tests: [not_null]
+
+      - name: person_nm
+        description: >
+          Officer personal name (Part VII Section A — public disclosure under
+          IRC §6104). NULL when officer is a business entity (use business_name
+          instead). Synonyms: name, officer name, person name.
+
+      - name: business_name
+        description: >
+          Officer business name when listed as a business entity (Part VII
+          Section A — public disclosure). NULL when officer is an individual.
+
+      - name: title_txt
+        description: >
+          Officer's reported title (e.g., 'Executive Director', 'Board Chair',
+          'Treasurer'). Free text — not standardized. Synonyms: role, position, title.
+
+      - name: average_hours_per_week_rt
+        description: >
+          Average hours per week the officer worked for the organization.
+          Decimal (e.g., 40.0 for full-time). Useful for distinguishing
+          full-time staff from volunteer board members (typically <5).
+
+      - name: compensation_base_amt
+        description: >
+          Base compensation from the filing organization, USD.
+          Part VII Section A Column D.
+
+      - name: compensation_other_amt
+        description: >
+          Other reportable compensation (bonuses, deferred comp, etc.), USD.
+          Part VII Section A Column E.
+
+      - name: compensation_total_amt
+        description: >
+          Total reported compensation, USD. Sum of base + other + retirement
+          + nontaxable benefits. Headline officer KPI. Synonyms: pay,
+          salary, total pay, compensation.
+
+      - name: retirement_benefits_amt
+        description: >
+          Retirement and other deferred compensation, USD. Part VII Section A
+          Column F.
+
+      - name: nontaxable_benefits_amt
+        description: >
+          Nontaxable benefits (health insurance, etc.), USD. Part VII
+          Section A Column G.
+
+      - name: reportable_comp_related_amt
+        description: >
+          Compensation from related organizations (e.g., parent/affiliate
+          entities), USD. Part VII Section A. Captures total pay across
+          related orgs the officer worked for.
+
+      - name: estimated_other_comp_amt
+        description: >
+          Estimated amount of other compensation from related organizations,
+          USD.
+
+      - name: is_officer_ind
+        description: >
+          TRUE if the person is checked as an Officer on Part VII Section A.
+          Includes positions like CEO, President, Treasurer.
+
+      - name: is_director_ind
+        description: >
+          TRUE if the person is checked as a Director or Trustee on Part VII.
+          Typically board members.
+
+      - name: is_key_employee_ind
+        description: >
+          TRUE if the person is checked as a Key Employee on Part VII.
+          IRS definition: employee with $150K+ comp who has significant
+          control over org operations.
+
+      - name: is_highest_compensated_ind
+        description: >
+          TRUE if the person is among the 5 highest-paid non-officer/director
+          employees with $100K+ compensation. Part VII Section A.
+
+      - name: _source_file
+        description: Source XML file name. Audit.
+      - name: _bronze_ingested_at
+        description: Bronze ingest timestamp. Audit.
+      - name: _run_id
+        description: Pipeline run ID. Audit.
+      - name: _bronze_schema_version
+        description: IRS XSD version. Audit.
+      - name: _silver_processed_at
+        description: Silver transform timestamp. Audit.
+      - name: _gold_processed_at
+        description: Gold materialization timestamp. Audit.     
+
+  # ==========================================================================
+  # fact_filing_schedule_r_related
+  # ==========================================================================
+  - name: fact_filing_schedule_r_related
+    description: >
+      Related-entity fact from Schedule R Parts I-V (unioned in Silver).
+      One row per (filing * related entity * part). Identifies disregarded
+      entities, related tax-exempt orgs, related partnerships and corps,
+      and cross-org transactions. Reads from enr_affiliate_schedule_r. 
+      Synonyms: related orgs, related entities, subsidiaries, parents,
+      Schedule R, related parties.
+    config:
+      tags: ['gold', 'fact', 'schedule_r', 'irs']
+    columns:
+      # --- Identity / conformance ----------------------------------------
+      - name: affiliate_key
+        description: Conformed key joining to dim_affiliate. abs(xxhash64(EIN)).
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_affiliate')
+              field: affiliate_key
+
+      - name: ein
+        description: EIN of the FILING organization (not the related entity).
+        tests: [not_null]
+
+      - name: tax_year
+        description: Tax year of the filing.
+        tests: [not_null]
+
+      - name: form_type
+        description: "Always '990' (Schedule R not produced on 990-EZ)."
+
+      - name: tax_period_end
+        description: End date of the filer's fiscal year covered by this filing.
+
+      - name: schedule_r_part
+        description: >
+          Which Schedule R part the row came from. Values: 'I' (Disregarded
+          Entities), 'II' (Related Tax-Exempt Organizations), 'III' (Related
+          Organizations Taxable as Partnership), 'IV' (Related Organizations
+          Taxable as Corporation or Trust), 'V' (Transactions with Related
+          Organizations). Indicates the relationship category.
+        tests: [not_null]
+
+      - name: schedule_r_row_hash
+        description: >
+          Stable hash merge key carried from Silver. Unique per
+          (filing, schedule_r_part, row). Used for incremental change
+          tracking. Not for analytical use.
+        tests: [not_null]
+
+      # --- Related-entity identity --------------------------------------
+      - name: related_entity_name
+        description: >
+          Name of the related entity. Synonyms: subsidiary name, parent
+          name, related org name.
+
+      - name: related_entity_ein
+        description: >
+          EIN of the related entity (9 digits, no dashes). May be NULL
+          for foreign entities or disregarded entities without separate
+          US tax IDs.
+
+      - name: primary_activity_txt
+        description: >
+          Free-text description of the related entity's primary activity.
+
+      - name: legal_domicile_state_cd
+        description: >
+          2-letter US state code where the related entity is legally
+          domiciled. NULL for foreign entities.
+
+      - name: legal_domicile_foreign_country_cd
+        description: >
+          ISO country code where the related entity is legally domiciled
+          if outside the US. NULL for domestic entities.
+
+      # --- Related-entity address --------------
+      - name: address_line1_txt
+        description: >
+          Street address line of the related entity. NULL if not reported.
+
+      - name: city_nm
+        description: >
+          City of the related entity.
+
+      - name: zip_cd
+        description: >
+          ZIP/postal code of the related entity. Sources from US ZIPCd for
+          domestic entities; from foreign PostalCd otherwise (whichever
+          is non-null).
+
+      # --- Related-entity financials (Parts II-IV) ----------------------
+      - name: total_income_amt
+        description: >
+          Total income of the related entity, USD. Most commonly populated
+          for Parts II-IV (related orgs, partnerships, corps/trusts).
+
+      - name: end_of_year_assets_amt
+        description: >
+          End-of-year assets of the related entity, USD. Same scope as
+          total_income_amt.
+
+      - name: direct_controlling_entity_cd
+        description: >
+          Name/code of the entity that directly controls the related
+          entity, if applicable.
+
+      # --- Part-specific fields (NULL where not applicable) -------------
+      - name: exempt_code_section_cd
+        description: >
+          IRC subsection under which the related entity is tax-exempt
+          (e.g., '501(c)(3)', '501(c)(4)'). Populated for Part II
+          (related tax-exempt orgs). NULL for taxable entities.
+
+      - name: public_charity_status_cd
+        description: >
+          Public charity status code of the related entity if tax-exempt
+          (e.g., '170(b)(1)(A)(vi)', '509(a)(2)'). Part II only.
+
+      - name: predominant_income_cd
+        description: >
+          Code indicating the related partnership's predominant income
+          type. Part III (related partnerships) only.
+
+      - name: share_of_total_income_amt
+        description: >
+          Filer's share of total income from the related partnership, USD.
+          Part III only.
+
+      - name: share_of_eoy_assets_amt
+        description: >
+          Filer's share of end-of-year assets from the related partnership,
+          USD. Part III only.
+
+      - name: percentage_ownership
+        description: >
+          Filer's percentage ownership of the related partnership or
+          corporation/trust, as a decimal. Parts III and IV.
+
+      - name: entity_type_cd
+        description: >
+          Entity-type code of the related corporation or trust. Part IV
+          only. Common values: 'C' (C-corp), 'S' (S-corp), 'T' (trust).
+
+      - name: transaction_type_cd
+        description: >
+          Transaction type code for cross-org transactions reported on
+          Part V. Examples: 'A' (gift/grant), 'B' (loan), 'C' (services),
+          'D' (rental), etc. Each row in Part V represents a distinct
+          transaction-type relationship between the filer and the related
+          entity.
+
+      - name: transaction_amount
+        description: >
+          Dollar amount of the Part V transaction between filer and related
+          entity, USD. Aggregated by transaction_type_cd. NULL for Parts
+          I-IV (which don't carry transaction amounts).
+
+      # --- Affiliate enrichment (from master_affiliates seed) -----------
+      - name: hfhi_partner_id
+        description: HFHI partner ID of the FILING affiliate (not the related entity).
+      - name: hfhi_account_name
+        description: HFHI account name of the FILING affiliate.
+      - name: affiliate_name
+        description: Display name of the FILING affiliate.
+      - name: affiliate_state
+        description: 2-letter US state code of the FILING affiliate.
+      - name: is_hfhi_affiliate
+        description: TRUE if the FILING EIN is in the HFHI master affiliate list.
+
+      # --- Audit trailer ------------------------------------------------
+      - name: _source_file
+        description: Source XML file name. Audit.
+      - name: _bronze_ingested_at
+        description: Bronze ingest timestamp. Audit.
+      - name: _run_id
+        description: Pipeline run ID. Audit.
+      - name: _bronze_schema_version
+        description: IRS XSD version. Audit.
+      - name: _silver_processed_at
+        description: Silver transform timestamp. Audit.
+      - name: _gold_processed_at
+        description: Gold materialization timestamp. Audit.
+
+
+
+

@@ -1,0 +1,55 @@
+resources:
+  jobs:
+    # DAB resource key = display name (naming convention § 15)
+    irs_gold_filing_transform_daily:
+      name: irs_gold_filing_transform_daily
+      description: >
+        Gold IRS 990 dbt pipeline — transforms silver-layer enriched tables into
+        gold-layer dimension tables, fact tables, and report views via dbt.
+        Triggered automatically by the silver pipeline after silver models complete.
+        Can also be run manually: databricks bundle run irs_gold_filing_transform_daily --target <env>
+
+      max_concurrent_runs: 1
+
+      # permissions:
+      #   - level: CAN_MANAGE
+      #     group_name: lab-02
+      #   - level: CAN_MANAGE
+      #     group_name: dms
+
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+            dependencies:
+              - dbt-databricks>=1.8
+
+      email_notifications:
+        on_start:
+          - ${var.alert_email}   # primary; add more recipients inline — keep in sync with util/config.yaml → alert_emails
+        on_failure:
+          - ${var.alert_email}
+        on_duration_warning_threshold_exceeded:
+          - ${var.alert_email}
+
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: ${var.gold_max_duration_seconds}   # default 900 s = 15 min; set in util/config.yaml → gold_max_duration_minutes
+
+      tasks:
+        # ── Task: dbt run ───────────────────────────────────────────────────────
+        - task_key: gold_dbt_run
+          description: >
+            Execute dbt build --select gold — dimension tables, fact tables, and report views.
+          max_retries: 0
+          environment_key: default
+          dbt_task:
+            warehouse_id: ${var.warehouse_id}
+            project_directory: ${workspace.file_path}/tasks/dbt
+            commands:
+              - dbt deps
+              - dbt build --select gold
+            schema: gold
+            catalog: ${var.catalog}

@@ -1,0 +1,1040 @@
+# ============================================================================
+# Gold / Reports (rpt_*) — model docs + tests 
+# ----------------------------------------------------------------------------
+# Verbose BI-facing naming. 
+# identity (9 cols) + metric breakdowns + YoY change (absolute +
+# percentage) + ranks (national + state where applicable) + date helpers + audit.
+#
+# Every column carries a Genie-ready description for NLQ. Run with
+# +persist_docs: {relation: true, columns: true} in dbt_project.yml.
+# ============================================================================
+
+version: 2
+
+models:
+
+  # ==========================================================================
+  # Total Revenue
+  # ==========================================================================
+  - name: rpt_total_revenue_dashboard
+    description: >
+      Dashboard 1 — Total Revenue. One row per (affiliate * tax_year * form_type). 
+      Carries total revenue + 4-line Part VIII breakdown
+      (contributions, program service, government grants, investment income)
+      + YoY change (absolute + percentage) + national and state rank.
+      Synonyms: revenue dashboard, top affiliates by revenue.
+    config:
+      tags: ['revenue']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key (xxhash64 of EIN). Joins to dim_affiliate.
+        data_tests: [not_null]
+      - name: ein
+        description: Employer Identification Number (9 digits, no dashes).
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI-internal partner identifier from the master_affiliates seed.
+      - name: hfhi_account_name
+        description: Official HFHI account name from the seed.
+      - name: affiliate_name
+        description: Display name (coalesces seed name with IRS organization_name).
+      - name: affiliate_state
+        description: 2-letter US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if EIN appears in the master_affiliates seed (994 affiliates).
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: tax_year
+        description: Tax year of the filing (4-digit integer).
+        data_tests: [not_null]
+      - name: current_year_total_revenue_amount
+        description: >
+          Total revenue, USD. Form 990 Part I L12 / 990-EZ Part I L9.
+          Synonyms: revenue, gross revenue, income.
+      - name: total_contributions_amount
+        description: >
+          Total contributions, USD. Part VIII L1h (aggregate of L1a-L1g).
+          NULL for 990-EZ rows. Synonyms: donations, gifts.
+      - name: total_program_service_revenue_amount
+        description: >
+          Total program service revenue, USD. Part VIII L2g (Part I L9 also).
+          Revenue from mission services. Synonyms: program revenue, fee income.
+      - name: government_grants_amount
+        description: >
+          Government grants component of contributions, USD. Part VIII L1e.
+          NULL for 990-EZ rows. Synonyms: federal grants, gov grants, public funding.
+      - name: investment_income_amount
+        description: >
+          Investment income (interest, dividends, royalties), USD. Part VIII L3
+          (Part I L10 also). NULL for 990-EZ rows.
+      - name: prior_year_total_revenue_amount
+        description: >
+          Prior year total revenue for the same affiliate. LAG over
+          (ein) ordered by tax_year. NULL for first year on file.
+      - name: yoy_revenue_change_amount
+        description: >
+          Absolute change in revenue YoY (current - prior), USD. NULL if
+          prior is NULL.
+      - name: yoy_revenue_change_percentage
+        description: >
+          Percentage change in revenue YoY: ((current - prior) / prior) * 100.
+          NULL when prior is 0 or NULL.
+
+      - name: revenue_rank_year
+        description: >
+          National rank within tax_year by current_year_total_revenue_amount
+          descending. 1 = largest revenue affiliate that year.
+      - name: revenue_rank_year_state
+        description: >
+          State-level rank within (tax_year * affiliate_state) by revenue
+          descending. 1 = largest in that state that year.
+
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: >
+          TRUE if tax_year is within the last 5 years inclusive of max.
+      - name: _gold_processed_at
+        description: Gold materialization timestamp. Audit.
+
+  # ==========================================================================
+  # Total Expense
+  # ==========================================================================
+  - name: rpt_total_expense_dashboard
+    description: >
+      Dashboard 2 — Total Expense. One row per (affiliate * tax_year * form_type).
+      Carries total expenses + Part IX functional expense breakdown 
+      (program/management/fundraising) + composition ratios + YoY change (absolute + percentage) + ranks. 
+      Synonyms: expense dashboard,cost breakdown.
+    config:
+      tags: ['expense']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests: [not_null]
+      - name: ein
+        description: Employer Identification Number.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: tax_year
+        description: Tax year.
+        data_tests: [not_null]
+      - name: current_year_total_expenses_amount
+        description: >
+          Total expenses, USD. Form 990 Part I L18 / 990-EZ Part I L17.
+          Synonyms: expenses, costs, expenditures.
+      - name: total_functional_expenses_total_amount
+        description: >
+          Total functional expenses, USD. Part IX L25 column A. Sum of
+          program + management + fundraising. Should equal Part I L18 for
+          990 filers; NULL for 990-EZ.
+      - name: total_functional_expenses_program_amount
+        description: >
+          Program services expenses, USD. Part IX L25 column B. Costs
+          directly related to the org's mission programs. NULL for 990-EZ.
+      - name: total_functional_expenses_management_general_amount
+        description: >
+          Management and general expenses, USD. Part IX L25 column C.
+          Administrative overhead. NULL for 990-EZ.
+      - name: total_functional_expenses_fundraising_amount
+        description: >
+          Fundraising expenses, USD. Part IX L25 column D. Costs of
+          soliciting contributions. NULL for 990-EZ.
+      - name: expense_composition_quality
+        description: >
+          6-tier completeness classifier for Part IX functional expense
+          breakdown. 'no_total' = total functional expenses is NULL or zero
+          (includes 990-EZ filers). 'negative_breakdown' = any breakdown
+          amount is negative. 'breakdowns_missing' = total > 0 but all three
+          breakdown fields are zero/null. 'breakdowns_exceed_total' = breakdown
+          sum exceeds total by more than 0.5%. 'ok' = breakdown sum reconciles
+          within ±0.5% of total. 'breakdowns_partial' = some breakdowns
+          populated but sum is outside ±0.5% tolerance.
+        data_tests:
+          - accepted_values:
+              values: ['no_total', 'negative_breakdown', 'breakdowns_missing', 'breakdowns_exceed_total', 'ok', 'breakdowns_partial']
+              config:
+                severity: warn
+      - name: program_expense_percentage
+        description: >
+          Program services as % of total functional expenses. Decimal * 100
+          (e.g., 75.0 = 75%). NULL when total is 0 or NULL.
+      - name: management_general_expense_percentage
+        description: >
+          Management & general as % of total functional expenses. Decimal * 100.
+      - name: fundraising_expense_percentage
+        description: >
+          Fundraising as % of total functional expenses. Decimal * 100.
+      - name: prior_year_total_expenses_amount
+        description: Prior year total expenses (LAG).
+      - name: yoy_expense_change_amount
+        description: Absolute change in expenses YoY (current - prior), USD.
+      - name: yoy_expense_change_percentage
+        description: YoY % change in expenses. NULL when prior is 0 or NULL.
+      - name: expense_rank_year
+        description: National rank within tax_year by expenses (1 = highest).
+      - name: expense_rank_year_state
+        description: State-level rank within (tax_year * affiliate_state) by expenses.
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.   
+
+  # ==========================================================================
+  # rpt_officer_detail
+  # ==========================================================================
+  - name: rpt_officer_detail
+    description: >
+      Per-officer compensation detail (Part VII Section A — public under
+      IRC §6104). One row per (filing * officer). Carries compensation
+      breakdown, top-N rank within filing, share of filing officer comp.
+      
+    config:
+      tags: ['officer']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests: [not_null]
+      - name: ein
+        description: EIN of the filing organization.
+        data_tests: [not_null]
+      - name: tax_year
+        description: Tax year.
+        data_tests: [not_null]
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: officer_row_hash
+        description: Merge key from Silver (unique per filing * officer).
+        data_tests: [not_null]
+      - name: officer_name
+        description: Officer personal name or business name (public).
+      - name: title_text
+        description: Officer's title. Free text.
+      - name: average_hours_per_week_rate
+        description: Average hours per week. Decimal.
+      - name: compensation_base_amount
+        description: Base compensation from filing org, USD.
+      - name: compensation_other_amount
+        description: Other reportable compensation, USD.
+      - name: compensation_total_amount
+        description: Total reported compensation, USD.
+      - name: is_officer_indicator
+        description: TRUE if checked as Officer.
+      - name: is_director_indicator
+        description: TRUE if checked as Director or Trustee.
+      - name: is_key_employee_indicator
+        description: TRUE if checked as Key Employee.
+      - name: is_highest_compensated_indicator
+        description: TRUE if among 5 highest-paid non-officer employees.
+      - name: has_missing_role_classification_indicator
+        description: >
+          TRUE when none of the six IRS role boxes on Part VII Section A were
+          checked for this person (Officer, Individual Trustee/Director,
+          Institutional Trustee, Key Employee, Highest Compensated, Former
+          Officer/Director/Trustee). Use this flag to surface data quality
+          gaps for HFHI follow-up; the underlying filing data is shown as-filed.
+      - name: top_comp_rank_within_filing
+        description: Rank within filing by comp total (1 = highest-paid).
+      - name: pct_of_filing_officer_compensation_percentage
+        description: This officer's share of total filing officer comp. Decimal proportion.
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.         
+
+  # ==========================================================================
+  # rpt_net_revenue_dashboard — Net Revenue
+  # ==========================================================================
+  - name: rpt_net_revenue_dashboard
+    description: >
+      Dashboard 3 — Net Revenue. Revenue minus expenses per (affiliate * year).
+      Carries net_margin and the canonical 5-state financial_health_flag
+      (Surplus / Balanced / At Risk / Deficit Spending / Unknown) — same
+      macro as rpt_affiliate_scorecard. Synonyms: net income, surplus/deficit,
+      profitability.
+    config:
+      tags: ['net_revenue']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests: [not_null]
+      - name: ein
+        description: Employer Identification Number.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: tax_year
+        description: Tax year.
+        data_tests: [not_null]
+
+      - name: current_year_total_revenue_amount
+        description: Total revenue, USD. Part I L12 / EZ L9.
+      - name: current_year_total_expenses_amount
+        description: Total expenses, USD. Part I L18 / EZ L17.
+      - name: current_year_revenues_less_expenses_amount
+        description: >
+          Net revenue (revenues less expenses), USD. Part I L19 / EZ L18.
+          Positive = surplus, negative = deficit. Synonyms: net income,
+          surplus, deficit, bottom line.
+
+      - name: net_margin_percentage
+        description: >
+          Net revenue as % of total revenue. Decimal * 100 (e.g., 10.0 = 10% margin).
+          NULL when total revenue is 0 or NULL.
+
+      - name: prior_year_net_amount
+        description: Prior year net revenue (LAG over ein, ordered by tax_year).
+      - name: yoy_net_change_amount
+        description: Absolute change in net revenue YoY (current - prior), USD.
+      - name: yoy_net_change_percentage
+        description: YoY % change in net revenue. NULL when prior is 0 or NULL.
+
+      - name: financial_health_flag
+        description: >
+          Canonical 5-state classifier (THRESHOLDS PENDING MELISSA VALIDATION).
+          Values: 'Surplus' (revenue ≥ 110% of expenses), 'Balanced' (100-110%),
+          'At Risk' (90-100%), 'Deficit Spending' (<90%), 'Unknown' (NULL
+          inputs or zero expenses). Computed by the health_flag macro —
+          same logic as rpt_affiliate_scorecard.
+        data_tests:
+          - accepted_values:
+              values: ['Surplus', 'Balanced', 'At Risk', 'Deficit Spending', 'Unknown']
+
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.
+
+  # ==========================================================================
+  # Government Grants
+  # ==========================================================================
+  - name: rpt_government_grants_dashboard
+    description: >
+      Dashboard 4 — Government Grants. One row per (affiliate * year * form_type).
+      Includes BOTH 990 and 990-EZ rows; 990-EZ rows have NULL
+      government_grants_amount (Part VIII is not produced on 990-EZ).
+      Composition ratios + YoY + national/state rank. Synonyms: federal
+      grants, gov funding, public funding.
+    config:
+      tags: ['grants']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests: [not_null]
+      - name: ein
+        description: EIN.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: form_type
+        description: "'990' or '990EZ'. EZ rows have NULL government_grants_amount."
+      - name: tax_year
+        description: Tax year.
+        data_tests: [not_null]
+
+      - name: government_grants_amount
+        description: >
+          Government grants component of contributions, USD. Part VIII L1e.
+          NULL on 990-EZ rows (Part VIII not produced). Synonyms: federal
+          grants, gov grants, public funding.
+      - name: total_contributions_amount
+        description: >
+          Total contributions including government grants, USD. Part VIII L1h.
+          NULL on 990-EZ rows.
+      - name: current_year_total_revenue_amount
+        description: Total revenue for the year, USD. Part I L12.
+
+      - name: government_grants_percentage_of_contributions
+        description: >
+          Government grants as % of total contributions. Decimal * 100.
+          NULL when contributions is 0 or NULL.
+      - name: government_grants_percentage_of_revenue
+        description: >
+          Government grants as % of total revenue. Decimal * 100.
+          NULL when revenue is 0 or NULL.
+      - name: grants_pct_revenue_quality
+        description: >
+          Data quality flag for the government_grants_percentage_of_revenue ratio.
+          Values: 'ok' (ratio is valid and meaningful), 'negative_or_zero_revenue'
+          (current_year_total_revenue_amount is NULL or <= 0, ratio undefined),
+          'grants_exceed_revenue' (government_grants_amount > total revenue,
+          likely a data anomaly worth investigating). Use to filter rows before
+          aggregating or charting the ratio.
+      - name: prior_year_government_grants_amount
+        description: Prior year government grants (LAG).
+      - name: yoy_government_grants_change_amount
+        description: Absolute change in government grants YoY, USD.
+      - name: yoy_government_grants_change_percentage
+        description: YoY % change in government grants. NULL when prior is 0 or NULL.
+
+      - name: government_grants_rank_year
+        description: National rank within tax_year by government grants (1 = highest).
+      - name: government_grants_rank_year_state
+        description: State-level rank within (tax_year * affiliate_state).
+
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.      
+
+  # ==========================================================================
+  # rpt_form_schedule_coverage — Form and Schedule Coverage
+  # ==========================================================================
+  - name: rpt_form_schedule_coverage
+    description: >
+      Form and Schedule Coverage- One row per filing with
+      form-type indicators + 16 schedule presence flags + Schedule A detail
+      (parts count + public support test percentages + pass indicator) +
+      Schedule R row/parts counts + total schedule count.
+      Schedule A aggregation also computed independently in
+      rpt_affiliate_scorecard per Pattern B (no shared intermediate);
+      Synonyms: form coverage, schedules, filing status.
+    config:
+      tags: ['coverage']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: ein
+        description: EIN.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: tax_year
+        description: Tax year.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: filed_form_990_indicator
+        description: TRUE if filed full Form 990 (form_type = '990').
+      - name: filed_form_990ez_indicator
+        description: TRUE if filed Form 990-EZ (form_type = '990EZ').
+      - name: amended_return_indicator
+        description: >
+          TRUE if this filing is an amended return (replaces an earlier filing
+          for the same tax year). From IRS XML AmendedReturnInd.
+
+      - name: sched_a_present
+        description: >
+          TRUE if Schedule A (Public Charity Status & Public Support) is
+          attached. Required for most 501(c)(3)s on Form 990.
+      - name: sched_b_present
+        description: >
+          TRUE if Schedule B (Schedule of Contributors) is attached.
+          Required if any contributor donated $5,000+.
+      - name: sched_c_present
+        description: TRUE if Schedule C (Political Campaign and Lobbying) is attached.
+      - name: sched_d_present
+        description: >
+          TRUE if Schedule D (Supplemental Financial Statements) is attached.
+          ALWAYS FALSE on 990-EZ (not applicable).
+      - name: sched_e_present
+        description: TRUE if Schedule E (Schools) is attached.
+      - name: sched_f_present
+        description: >
+          TRUE if Schedule F (Statement of Activities Outside the US) is
+          attached. ALWAYS FALSE on 990-EZ.
+      - name: sched_g_present
+        description: TRUE if Schedule G (Fundraising or Gaming) is attached.
+      - name: sched_h_present
+        description: >
+          TRUE if Schedule H (Hospitals) is attached. ALWAYS FALSE on 990-EZ.
+      - name: sched_i_present
+        description: >
+          TRUE if Schedule I (Grants and Other Assistance to Organizations,
+          Governments, and Individuals in the US) is attached. ALWAYS FALSE on 990-EZ.
+      - name: sched_j_present
+        description: >
+          TRUE if Schedule J (Compensation Information) is attached.
+          ALWAYS FALSE on 990-EZ.
+      - name: sched_k_present
+        description: >
+          TRUE if Schedule K (Tax-Exempt Bonds) is attached. ALWAYS FALSE on 990-EZ.
+      - name: sched_l_present
+        description: TRUE if Schedule L (Transactions with Interested Persons) is attached.
+      - name: sched_m_present
+        description: >
+          TRUE if Schedule M (Noncash Contributions) is attached.
+          ALWAYS FALSE on 990-EZ.
+      - name: sched_n_present
+        description: >
+          TRUE if Schedule N (Liquidation, Termination, Dissolution) is attached.
+      - name: sched_o_present
+        description: >
+          TRUE if Schedule O (Supplemental Information) is attached.
+          Almost always TRUE.
+      - name: sched_r_present
+        description: >
+          TRUE if Schedule R (Related Organizations) is attached.
+          ALWAYS FALSE on 990-EZ.
+
+      # ----------------------------------------------------------------------
+      # Schedule A detail. Silver provides
+      # ONE row per filing with Part II and Part III data pivoted into columns.
+      # ----------------------------------------------------------------------
+      - name: schedule_a_part_2_public_support_percentage
+        description: >
+          Schedule A Part II public support percentage (the 170(b)(1)(A)(vi)
+          test). Decimal * 100. NULL when Part II not filed. Must be ≥ 33.33%
+          to maintain public charity status under 170(b)(1)(A)(vi). ALSO
+          surfaced in rpt_affiliate_scorecard — both rpt_* project from
+          fact_filing_schedule_a_support INDEPENDENTLY per Pattern B.
+          Synonyms: public support test, charity status test.
+      - name: schedule_a_part_3_public_support_percentage
+        description: >
+          Schedule A Part III public support percentage (the 509(a)(2) test).
+          Decimal * 100. NULL when Part III not filed. Must be ≥ 33.33% to
+          maintain public charity status under 509(a)(2). ALSO surfaced in
+          rpt_affiliate_scorecard — both rpt_* project independently
+          from fact_filing_schedule_a_support per Pattern B.
+      - name: schedule_a_part_2_public_support_prior_year_percentage
+        description: >
+          Prior year Part II public support percentage. Useful for trend
+          comparisons (is the affiliate's public support % improving?).
+      - name: schedule_a_part_3_public_support_prior_year_percentage
+        description: >
+          Prior year Part III public support percentage.
+      - name: schedule_a_passes_public_support_test_indicator
+        description: >
+          TRUE if Schedule A public support % is ≥ 33.33% on either Part II
+          or Part III. FALSE otherwise. Indicates the affiliate maintains
+          its public charity classification. NULL inputs treated as 0
+          (does not pass).
+      - name: org_type_church_indicator
+        description: >
+          TRUE if org establishes public charity status as a church under
+          IRC 170(b)(1)(A)(i). Rare for HFHI affiliates; typically only
+          faith-based housing orgs meeting the IRS 14-characteristic
+          definition of a church.
+
+      - name: org_type_govt_unit_indicator
+        description: >
+          TRUE if org establishes status as a government unit under
+          IRC 170(b)(1)(A)(v). Rare for HFHI affiliates.
+
+      - name: org_type_supporting_org_indicator
+        description: >
+          TRUE if org establishes status as a Type I, II, or III supporting
+          organization under IRC 509(a)(3). Supports another 501(c)(3); rare
+          for standalone HFHI affiliates.
+
+      - name: org_type_public_safety_indicator
+        description: >
+          TRUE if org establishes status under IRC 509(a)(4) for testing
+          for public safety. Not applicable for HFHI affiliates (housing,
+          not safety testing).
+      
+      - name: org_type_170_indicator
+        description: >
+          TRUE if the org establishes public charity status via
+          170(b)(1)(A)(vi). Uses Part II public support test. Most HFHI
+          affiliates fall here.
+      - name: org_type_509_indicator
+        description: >
+          TRUE if the org establishes public charity status via 509(a)(2).
+          Uses Part III public support test.
+      - name: org_type_school_indicator
+        description: >
+          TRUE if the org is classified under 170(b)(1)(A)(ii) — a school.
+      - name: org_type_hospital_indicator
+        description: >
+          TRUE if the org is classified under 170(b)(1)(A)(iii) — a hospital
+          or medical research organization.
+      - name: org_type_agri_research_indicator
+        description: >
+          TRUE if the org is classified under 170(b)(1)(A)(ix) — agricultural
+          research organization.
+
+      # ----------------------------------------------------------------------
+      # Schedule R detail
+      # ----------------------------------------------------------------------
+      - name: schedule_r_row_count
+        description: >
+          Count of rows in fact_filing_schedule_r_related for this filing.
+          0 when sched_r_present is FALSE.
+      - name: schedule_r_parts_count
+        description: >
+          Count of distinct Schedule R parts present (I, II, III, IV, V).
+          Max 5. 0 when sched_r_present is FALSE.
+
+      - name: total_schedules_attached_count
+        description: >
+          Sum of all 16 sched_X_present flags (each cast to INT). 0-16 range.
+          Useful for filing-complexity scoring.
+
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.
+
+  # ==========================================================================
+  # rpt_affiliate_scorecard — Affiliate Scorecard
+  # ==========================================================================
+  - name: rpt_affiliate_scorecard
+    description: >
+      Executive Affiliate Scorecard - Composite report joining
+      YoY financials + form/schedule coverage + Schedule A public support
+      metrics + officer counts + top-decile stratification + canonical
+      health flag. Source for v_affiliate_scorecard (latest-year filtered).
+    config:
+      tags: ['scorecard']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests: [not_null]
+      - name: ein
+        description: EIN.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: tax_year
+        description: Tax year.
+        data_tests: [not_null]
+
+      - name: current_year_total_revenue_amount
+        description: Total revenue (passthrough from rpt_affiliate_yoy_financial).
+      - name: current_year_total_expenses_amount
+        description: Total expenses (passthrough).
+      - name: current_year_revenues_less_expenses_amount
+        description: Net revenue (passthrough).
+      - name: total_assets_eoy_amount
+        description: Total assets EOY (passthrough). NULL for 990-EZ.
+      - name: total_liabilities_eoy_amount
+        description: Total liabilities EOY (passthrough). NULL for 990-EZ.
+      - name: net_assets_fund_balance_eoy_amount
+        description: Net assets EOY (passthrough). NULL for 990-EZ.
+
+      - name: revenue_yoy_change_percentage
+        description: YoY % change in revenue (passthrough).
+      - name: prior_year_total_revenue_amount
+        description: Prior year total revenue (LAG over ein, ordered by tax_year). NULL for first year on file.
+      - name: prior_year_total_expenses_amount
+        description: Prior year total expenses (LAG).
+      - name: prior_year_net_amount
+        description: Prior year net revenue (LAG of revenues_less_expenses).
+      - name: prior_year_total_assets_eoy_amount
+        description: Prior year total assets EOY (LAG).
+      - name: prior_year_net_assets_eoy_amount
+        description: Prior year net assets EOY (LAG of net_assets_fund_balance).
+      - name: expense_yoy_change_percentage
+        description: YoY % change in expenses (passthrough).
+      - name: net_yoy_change_percentage
+        description: YoY % change in net (passthrough).
+      - name: total_assets_yoy_change_percentage
+        description: YoY % change in total assets (passthrough).
+      - name: net_assets_yoy_change_percentage
+        description: YoY % change in net assets (passthrough).
+
+      - name: operating_margin_percentage
+        description: Operating margin % (passthrough).
+      - name: expense_ratio_percentage
+        description: Expense ratio % (passthrough).
+
+      - name: filed_form_990_indicator
+        description: TRUE if filed Form 990 (passthrough from coverage).
+      - name: filed_form_990ez_indicator
+        description: TRUE if filed Form 990-EZ (passthrough).
+      - name: has_schedule_a_indicator
+        description: TRUE if Schedule A is attached (renamed from sched_a_present).
+      - name: has_schedule_r_indicator
+        description: TRUE if Schedule R is attached (renamed from sched_r_present).
+      - name: schedule_r_row_count
+        description: Count of Schedule R rows (passthrough).
+      - name: schedule_r_parts_count
+        description: Count of distinct Schedule R parts (passthrough).
+
+      - name: schedule_a_part_2_public_support_percentage
+        description: >
+          Schedule A Part II public support percentage (170(b)(1)(A)(vi)
+          test). Decimal * 100. NULL when Part II not filed. Must be ≥ 33.33%
+          to maintain public charity status under 170(b)(1)(A)(vi).
+          ALSO surfaced in rpt_form_schedule_coverage — both rpt_* aggregate
+          this metric INDEPENDENTLY from fact_filing_schedule_a_support
+          per Pattern B (no shared intermediate). Consistency enforced by
+          assert_schedule_a_pct_matches_across_rpts.sql.
+      - name: schedule_a_part_3_public_support_percentage
+        description: >
+          Schedule A Part III public support percentage (509(a)(2) test).
+          Decimal * 100. NULL when Part III not filed. Must be ≥ 33.33% to
+          maintain public charity status under 509(a)(2). ALSO surfaced in
+          rpt_form_schedule_coverage — both rpt_* aggregate this metric
+          INDEPENDENTLY from fact_filing_schedule_a_support per Pattern B.
+
+      - name: officer_count
+        description: >
+          Count of officers/directors/key employees/highest compensated
+          reported on Part VII Section A. From fact_filing_officer_comp.
+      - name: compensated_officer_count
+        description: >
+          Subset of officer_count where total compensation > $0.
+      - name: total_employee_count
+        description: >
+          Total individuals employed by the affiliate during the calendar
+          year. From Form 990 Part I L5 via fact_filing.total_employee_cnt.
+          Integer. 990 ONLY — NULL for 990-EZ filers (smaller orgs not
+          required to report). Combine with officer_count and
+          compensated_officer_count for the full staffing picture.
+      - name: is_top_decile_revenue_indicator
+        description: >
+          TRUE if this affiliate is in the top 10% by total revenue within
+          its tax_year (NTILE(10) = 1 partitioned by tax_year ordered by
+          revenue descending NULLS LAST).
+      # --- Financial health indicators ----------
+      - name: program_expense_ratio
+        description: >
+          Program Expense Ratio = program service expenses / total expenses.
+          Mission efficiency metric — share of every spending dollar that
+          goes to program services rather than admin/fundraising. Computed
+          in fact_filing with form-aware CASE (990 uses Part IX L25B / Part I
+          L18; 990-EZ uses Part III L32 / Part I L17). Decimal 0-1+; NULL
+          when total expenses is 0 or 990-EZ Part III L32 is missing.
+      - name: program_expense_classification
+        description: >
+          Categorical bucket for program_expense_ratio. Values: 'Excellent'
+          (≥85%), 'Good' (65-84%), 'Needs Improvement' (<65%), 'Unknown'
+          (ratio NULL). Thresholds confirmed by Melissa, May 2026.
+          Computed by macros/program_expense_classifier.sql.
+        tests:
+          - accepted_values:
+              values: ['Excellent', 'Good', 'Needs Improvement', 'Unknown']
+      - name: program_expense_ratio_3yr_avg
+        description: >
+          3-year rolling average of program_expense_ratio, windowed over
+          (PARTITION BY ein ORDER BY tax_year ROWS BETWEEN 2 PRECEDING AND
+          CURRENT ROW). AVG natively ignores NULL rows, so affiliates with
+          only 1 or 2 years of filings get an average over whatever exists
+          .
+      - name: program_expense_classification_3yr_avg
+        description: >
+          Categorical bucket for program_expense_ratio_3yr_avg. Same valid
+          set as program_expense_classification.
+        tests:
+          - accepted_values:
+              values: ['Excellent', 'Good', 'Needs Improvement', 'Unknown']
+
+      - name: liabilities_to_assets_ratio
+        description: >
+          Liabilities-to-Assets Ratio = total liabilities / total assets.
+          Balance sheet leverage / solvency metric. Computed in fact_filing
+          with form-aware CASE (990 uses Part X L26 / L16; 990-EZ uses
+          Part II L26 / L25). Decimal 0-1+; values above 1.0 indicate
+          insolvency. NULL when total assets is 0 or balance sheet data
+          missing.
+      - name: liabilities_to_assets_classification
+        description: >
+          Categorical bucket for liabilities_to_assets_ratio. Values: 'Low'
+          (<30%), 'Moderate/Healthy' (30-60%), 'High' (61-100%), 'Critical' (>100%),
+          'Unknown' (ratio NULL). Thresholds confirmed by Melissa, May 2026.
+          Computed by macros/liabilities_to_assets_classifier.sql.
+        tests:
+          - accepted_values:
+              values: ['Low', 'Moderate/Healthy', 'High', 'Critical', 'Unknown']
+      - name: liabilities_to_assets_ratio_3yr_avg
+        description: >
+          3-year rolling average of liabilities_to_assets_ratio. Same
+          window pattern as program_expense_ratio_3yr_avg.
+      - name: liabilities_to_assets_classification_3yr_avg
+        description: >
+          Categorical bucket for liabilities_to_assets_ratio_3yr_avg. Same
+          valid set as liabilities_to_assets_classification.
+        tests:
+          - accepted_values:
+              values: ['Low', 'Moderate/Healthy', 'High', 'Critical', 'Unknown']
+
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.
+
+# ==========================================================================
+  # rpt_revenue_expense_sidebyside — Side-by-side Revenue vs Expense
+  # ==========================================================================
+  - name: rpt_revenue_expense_sidebyside
+    description: >
+      Side-by-side Revenue vs Expense. WIDE format with all
+      Part I L8-L19 lines + state and national peer aggregates (HFHI
+      affiliates only). One row per (affiliate * year). Supports waterfall
+      visualizations.
+    config:
+      tags: ['sidebyside']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests: [not_null]
+      - name: ein
+        description: EIN.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: tax_year
+        description: Tax year.
+        data_tests: [not_null]
+
+      - name: contributions_and_grants_amount
+        description: Contributions and grants received, USD. Part I L8.
+      - name: program_service_revenue_amount
+        description: Program service revenue, USD. Part I L9.
+      - name: investment_income_amount
+        description: Investment income, USD. Part I L10.
+      - name: other_revenue_amount
+        description: Other revenue, USD (absolute value). Part I L11. Negative source values are made positive; see is_other_revenue_negative.
+      - name: is_other_revenue_negative
+        description: TRUE when the IRS-reported other revenue (Part I L11) was negative before sign correction.
+      - name: current_year_total_revenue_amount
+        description: Total revenue, USD. Part I L12.
+
+      - name: grants_paid_amount
+        description: Grants and amounts paid, USD. Part I L13.
+      - name: benefits_to_members_amount
+        description: Benefits paid to/for members, USD. Part I L14. Usually 0 for HFHI affiliates.
+      - name: salaries_and_benefits_amount
+        description: Salaries, compensation, employee benefits, USD. Part I L15.
+      - name: professional_fundraising_fees_amount
+        description: Professional fundraising fees, USD. Part I L16a. 990 only.
+      - name: total_fundraising_expense_amount
+        description: Total fundraising expenses, USD. Part I L16b. 990 only.
+      - name: other_expenses_amount
+        description: Other expenses, USD. Part I L17.
+      - name: current_year_total_expenses_amount
+        description: Total expenses, USD. Part I L18.
+
+      - name: net_revenue_amount
+        description: >
+          Revenues less expenses, USD. Part I L19. Synonyms: net income,
+          surplus, deficit.
+      - name: operating_margin_percentage
+        description: >
+          net_revenue / total_revenue * 100. Decimal * 100. NULL when
+          revenue is 0 or NULL.
+
+      - name: state_affiliate_count
+        description: >
+          Count of HFHI affiliates in this (tax_year * affiliate_state).
+          Emitted on every row regardless of is_hfhi_affiliate.
+      - name: state_avg_total_revenue_amount
+        description: >
+          Average total revenue across HFHI affiliates in this
+          (tax_year * affiliate_state).
+      - name: state_median_total_revenue_amount
+        description: >
+          Median total revenue across HFHI affiliates in this
+          (tax_year * affiliate_state). Computed via PERCENTILE_CONT(0.5).
+      - name: state_avg_total_expenses_amount
+        description: >
+          Average total expenses across HFHI affiliates in this
+          (tax_year * affiliate_state).
+
+      - name: national_affiliate_count
+        description: >
+          Count of HFHI affiliates that filed in this tax_year (all states).
+      - name: national_avg_total_revenue_amount
+        description: >
+          Average total revenue across all HFHI affiliates in this tax_year.
+      - name: national_median_total_revenue_amount
+        description: >
+          Median total revenue across all HFHI affiliates in this tax_year.
+      - name: national_avg_total_expenses_amount
+        description: >
+          Average total expenses across all HFHI affiliates in this tax_year.
+
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.
+
+# ==========================================================================
+  # rpt_affiliate_yoy_financial — Affiliate YoY Financial
+  # ==========================================================================
+  - name: rpt_affiliate_yoy_financial
+    description: >
+      Affiliate YoY Financial. Comprehensive YoY view per
+      affiliate. Current + prior year for revenue, expenses, net, total
+      assets, total liabilities, net assets + derived ratios. Source for
+      rpt_affiliate_scorecard.
+    config:
+      tags: ['yoy']
+    columns:
+      - name: affiliate_key
+        description: Conformed surrogate key.
+        data_tests: [not_null]
+      - name: ein
+        description: EIN.
+        data_tests: [not_null]
+      - name: hfhi_partner_id
+        description: HFHI partner ID.
+      - name: hfhi_account_name
+        description: HFHI account name.
+      - name: affiliate_name
+        description: Display name.
+      - name: affiliate_state
+        description: US state code.
+      - name: is_hfhi_affiliate
+        description: TRUE if in HFHI seed.
+      - name: form_type
+        description: "'990' or '990EZ'."
+      - name: tax_year
+        description: Tax year.
+        data_tests: [not_null]
+
+      - name: current_year_total_revenue_amount
+        description: Total revenue, USD. Part I L12.
+      - name: current_year_total_expenses_amount
+        description: Total expenses, USD. Part I L18.
+      - name: current_year_revenues_less_expenses_amount
+        description: Net revenue (revenues less expenses), USD. Part I L19.
+      - name: total_assets_eoy_amount
+        description: Total assets at end of year, USD. Part X L16. NULL for 990-EZ.
+      - name: total_liabilities_eoy_amount
+        description: Total liabilities at end of year, USD. Part X L26. NULL for 990-EZ.
+      - name: net_assets_fund_balance_eoy_amount
+        description: >
+          Net assets / fund balances at end of year, USD. Part X L32.
+          Equals total_assets minus total_liabilities. NULL for 990-EZ.
+
+      - name: prior_year_total_revenue_amount
+        description: Prior year total revenue (LAG).
+      - name: prior_year_total_expenses_amount
+        description: Prior year total expenses (LAG).
+      - name: prior_year_net_amount
+        description: Prior year net revenue (LAG of revenues_less_expenses).
+      - name: prior_year_total_assets_eoy_amount
+        description: Prior year total assets EOY (LAG).
+      - name: prior_year_net_assets_eoy_amount
+        description: Prior year net assets EOY (LAG of net_assets_fund_balance).
+
+      - name: revenue_yoy_change_percentage
+        description: YoY % change in revenue. NULL when prior is 0 or NULL.
+      - name: expense_yoy_change_percentage
+        description: YoY % change in expenses.
+      - name: net_yoy_change_percentage
+        description: YoY % change in net revenue.
+      - name: total_assets_yoy_change_percentage
+        description: YoY % change in total assets.
+      - name: net_assets_yoy_change_percentage
+        description: YoY % change in net assets.
+
+      - name: operating_margin_percentage
+        description: >
+          Net revenue / total revenue * 100.
+          Synonyms: margin, profit margin.
+      - name: expense_ratio_percentage
+        description: >
+          Total expenses / total revenue * 100. Decimal  100. > 100 means
+          spending exceeds revenue.
+
+      - name: is_latest_year_indicator
+        description: TRUE for this affiliate's most recent filed year (per-affiliate).
+      - name: is_global_latest_year_indicator
+        description: TRUE when tax_year equals the dataset-wide maximum.
+      - name: in_5yr_window_indicator
+        description: TRUE for the last 5 tax years.
+      - name: _gold_processed_at
+        description: Audit timestamp.
+
